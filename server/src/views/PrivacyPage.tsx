@@ -38,7 +38,7 @@ export function PrivacyPage({
   return (
     <Layout title="Privacy policy" user={user} path={path} card="medium">
       <h1 class="h4">Privacy policy</h1>
-      <p class="text-body-secondary">Last updated on 19 November 2026.</p>
+      <p class="text-body-secondary">Last updated on 25 November 2026.</p>
 
       <p>
         Flytrace shows the positions of GPS trackers on a map. This page says what we keep, why, for
@@ -63,9 +63,10 @@ export function PrivacyPage({
         </li>
       </ul>
       <p>
-        We use your email address only for the messages the account needs: confirming the address,
-        resetting the password, and the like. Accounts from the old Flytrace site were carried over
-        to this one.
+        We write to your email address only with the messages the account needs: confirming the
+        address, resetting the password, and the like. The notices described under "Cookies, logs
+        and notices" also hold it. Accounts from the old Flytrace site were carried over to this
+        one.
       </p>
       <p>
         We keep your account until you delete it or ask us to. We do not remove accounts for being
@@ -103,7 +104,7 @@ export function PrivacyPage({
           Showing trackers on a map: the legitimate interest of pilots, their teams and their
           followers in following a flight, and in finding a pilot who needs help.
         </li>
-        <li>Logs: our legitimate interest in keeping the site running and secure.</li>
+        <li>Logs and notices: our legitimate interest in keeping the site running and secure.</li>
       </ul>
 
       <h2 class="h5 mt-4">Who else sees the data</h2>
@@ -128,7 +129,8 @@ export function PrivacyPage({
           in, and it keeps its own logs with IP addresses.
         </li>
         <li>
-          <strong>The delivery of email</strong>, when the site sends you a message.
+          <strong>The delivery of email</strong>, when the site sends you a message, or sends us a
+          notice, and the mailboxes where we receive the notices.
         </li>
       </ul>
       <p>
@@ -136,7 +138,7 @@ export function PrivacyPage({
         leave your country and the EU.
       </p>
 
-      <h2 class="h5 mt-4">Cookies and logs</h2>
+      <h2 class="h5 mt-4">Cookies, logs and notices</h2>
       <p>All the cookies are our own. None is used for advertising or to follow you elsewhere:</p>
       <ul>
         <li>
@@ -158,8 +160,15 @@ export function PrivacyPage({
       </p>
       <p>
         Our logs note the pages asked for, with the user name when logged in, what changed in an
-        account, and which tracker feeds were read. They hold IP addresses too: for failed logins,
-        and in the web server's own logs. Logs are kept for 90 days.
+        account, and which tracker feeds were read. They hold IP addresses for failed logins, and
+        the notices below, with email addresses. We keep our logs for 90 days. The third party's web
+        server keeps its own logs, and how long it keeps them is not up to us.
+      </p>
+      <p>
+        The site also emails notices to the people who run it, so that we notice attacks and
+        failures: about new accounts and the messages sent to users, with the user name, the email
+        address and the subject but not the text, and about errors, with technical details such as
+        feed addresses. These notices stay in our mailboxes until we delete them.
       </p>
 
       <h2 class="h5 mt-4">Your choices</h2>
@@ -171,9 +180,10 @@ export function PrivacyPage({
         </li>
         <li>
           Deleting your account removes it with all of that at once. Some traces last a little
-          longer: your user name in the logs for up to 90 days, a tracker in memory for up to 20
-          minutes, the time a feed was last read until the server next restarts, and copies in
-          backups until those backups are replaced.
+          longer: your user name and email address in our logs for up to 90 days, and in the notices
+          in our mailboxes until we delete them, a tracker in memory for up to 20 minutes, the time
+          a feed was last read until the server next restarts, and copies in backups until those
+          backups are replaced.
         </li>
         <li>
           You can write to us to see, correct or remove your data, to limit how we use it, or to
