@@ -188,9 +188,22 @@ describe('GET /map/:id', () => {
       expect(body).toContain('DEMO_MAP_ID');
     });
 
-    it('never does in production', async () => {
-      const body = await pageWith({ GOOGLE_MAPS_MAP_ID: undefined, NODE_ENV: 'production' });
+    it('never does in production when a key is given', async () => {
+      const body = await pageWith({
+        GOOGLE_MAPS_MAP_ID: undefined,
+        GOOGLE_MAPS_API_KEY: 'test-key',
+        NODE_ENV: 'production',
+      });
       expect(body).not.toContain('DEMO_MAP_ID');
+    });
+
+    it('does in production with no Google settings at all (somebody trying the site)', async () => {
+      const body = await pageWith({
+        GOOGLE_MAPS_MAP_ID: undefined,
+        GOOGLE_MAPS_API_KEY: undefined,
+        NODE_ENV: 'production',
+      });
+      expect(body).toContain('DEMO_MAP_ID');
     });
 
     it('is the configured one when there is one', async () => {

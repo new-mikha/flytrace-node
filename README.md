@@ -9,7 +9,7 @@ No tracker polling or map yet.
 ## Setup
 
 ```sh
-cp .env.example .env            # then set SESSION_SECRET
+cp .env.example .env            # every setting may stay as it is, see below
 npm install
 docker compose up -d            # Postgres 16 on localhost:5433
 npm run db:reset                # dev only: drop, create, migrate (DB name must contain "_dev")
@@ -18,6 +18,26 @@ npm run dev                     # http://127.0.0.1:3000
 ```
 
 Without a dump: `npm run user:create -- alice secret Admins`.
+
+## Settings that may stay unset
+
+The app starts with none of these, so that it is easy to try:
+
+- `SESSION_SECRET`: made at the first start and kept in `data/session-secret` (mode 600, gitignored). Losing it logs
+  everybody out, nothing more.
+- `SMTP_HOST`: no email is sent; each one is written to the log as a WARN, **with its links**, which log in to the
+  account (reset password, confirm email). Fine on your own computer, not on a public server. With `SMTP_HOST` set,
+  `MAIL_FROM_ADDRESS` and `MAIL_CONTACT_ADDRESS` are needed too.
+- `MAIL_CONTACT_ADDRESS`: no "Email us" in the footer, and no "write to" line in the emails.
+- `PRIVACY_PAGE_FILE`: no `/privacy` page and no link to it. A site open to the public needs one, and it depends on how
+  the site is run (hosting, proxy, email, backups), so each site writes its own; `docs/privacy-policy.sample.html`
+  describes what the code does and is the place to start. The file is the HTML of the text alone, read at startup (a
+  missing file stops the app).
+- `TRUST_PROXY`: the addresses of the proxies in front of the app (e.g. `127.0.0.1` for an nginx on the same machine).
+  Unset, nobody's `X-Forwarded-For` is believed, so behind a proxy every visitor would seem to come from the proxy
+  (one rate limit for all of them, the proxy's address in the log).
+- `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID`: the map works with Google's demo Map ID, watermarked "For development
+  purposes only", with a dialog that can be closed.
 
 ## Layout
 

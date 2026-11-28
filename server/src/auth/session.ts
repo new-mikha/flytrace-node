@@ -22,8 +22,11 @@ import fastifyCookie from '@fastify/cookie';
 import fastifySession from '@fastify/session';
 import connectPgSimple from 'connect-pg-simple';
 import type { FastifyInstance } from 'fastify';
+import { join } from 'node:path';
 import type { Config } from '../config.ts';
 import type { Pool } from '../db.ts';
+import { projectRoot } from '../paths.ts';
+import { sessionSecret } from './sessionSecret.ts';
 import { type CurrentUser, loadUser } from './service.ts';
 
 declare module 'fastify' {
@@ -62,7 +65,7 @@ export async function registerSession(
 
   await app.register(fastifyCookie);
   await app.register(fastifySession, {
-    secret: config.SESSION_SECRET,
+    secret: sessionSecret(config.SESSION_SECRET, join(projectRoot(), 'data')),
     cookieName: 'flytrace.sid',
     cookie: {
       httpOnly: true,

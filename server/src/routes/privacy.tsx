@@ -19,19 +19,28 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 import type { FastifyInstance } from 'fastify';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Config } from '../config.ts';
+import { projectRoot } from '../paths.ts';
 import { PrivacyPage } from '../views/PrivacyPage.tsx';
 import { sendHtml } from '../views/render.tsx';
 
+/**
+ * The privacy policy, from PRIVACY_PAGE_FILE: each site writes its own, since it depends on where
+ * and how the site is run. Read once, at startup, so that a missing file stops the app at once
+ * rather than on the first visit. No setting, no page (and `app.ts` drops the footer's link).
+ */
 export async function privacyRoutes(app: FastifyInstance, config: Config): Promise<void> {
+  if (!config.PRIVACY_PAGE_FILE) return;
+  const file = resolve(projectRoot(), config.PRIVACY_PAGE_FILE);
+  let html: string;
+  try {
+    html = readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new Error(`PRIVACY_PAGE_FILE: cannot read ${file}: ${(err as Error).message}`);
+  }
   app.get('/privacy', (request, reply) =>
-    sendHtml(
-      reply,
-      <PrivacyPage
-        user={request.user ?? null}
-        path="/privacy"
-        contact={config.MAIL_CONTACT_ADDRESS}
-      />,
-    ),
+    sendHtml(reply, <PrivacyPage user={request.user ?? null} path="/privacy" html={html} />),
   );
 }

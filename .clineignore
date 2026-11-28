@@ -4,3 +4,4 @@
 .env.*
 !.env.example
 **/db/legacy/dump/
+**/data/session-secret
