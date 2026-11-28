@@ -25,7 +25,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['server/e2e/**/*.e2e.ts'],
-    env: { NODE_ENV: 'test' },
+    env: { NODE_ENV: 'test', MAIL_CONTACT_ADDRESS: 'contact@example.com' },
     fileParallelism: false, // tests share one dev database
     testTimeout: 30_000,
     hookTimeout: 30_000,

@@ -49,6 +49,13 @@ import { settingsRoutes } from './routes/settings.tsx';
 import { themeOf, themeRoutes } from './routes/theme.ts';
 import { Tracking } from './tracking/tracking.ts';
 
+/**
+ * The footer's links that depend on the settings (`Layout` has no config): "Email us" gets the
+ * address of MAIL_CONTACT_ADDRESS, and either goes when its setting is not there.
+ */
+const FOOTER_CONTACT = '<a href="mailto:ft-contact">Email us</a>';
+const FOOTER_PRIVACY = '<a href="/privacy">Privacy policy</a>';
+
 /** Where the lines for stdout go next to the files: JSON in production, readable otherwise. */
 async function stdoutStream(config: Config): Promise<DestinationStream> {
   if (config.NODE_ENV === 'production') return pino.destination(1);
@@ -86,7 +93,9 @@ export async function buildApp(
         }),
     // Fastify's own two lines per request are replaced by the one line per page request below.
     logController: new LogController({ disableRequestLogging: true }),
-    trustProxy: config.NODE_ENV === 'production', // behind nginx in production
+    // Only the proxies named in TRUST_PROXY: anybody else could claim any address in
+    // X-Forwarded-For, and so get round the rate limits.
+    trustProxy: config.TRUST_PROXY ?? false,
   });
 
   // Every HTML page gets the visitor's theme (Bootstrap's `data-bs-theme`) on <html>, so the right
@@ -98,7 +107,12 @@ export async function buildApp(
     )
       return payload
         .replace('<html lang="en">', `<html lang="en" data-bs-theme="${themeOf(request.cookies)}">`)
-        .replace('mailto:ft-contact', () => `mailto:${config.MAIL_CONTACT_ADDRESS}`);
+        .replace(FOOTER_CONTACT, () =>
+          config.MAIL_CONTACT_ADDRESS
+            ? FOOTER_CONTACT.replace('ft-contact', config.MAIL_CONTACT_ADDRESS)
+            : '',
+        )
+        .replace(FOOTER_PRIVACY, config.PRIVACY_PAGE_FILE ? FOOTER_PRIVACY : '');
 
     return payload;
   });
@@ -144,6 +158,10 @@ export async function buildApp(
   await registerSession(app, config, pool);
   registerErrorPages(app);
   const theMailer = mailer ?? createMailer(config, app.log);
+  if (theMailer.kind === 'log')
+    app.log.warn(
+      'SMTP is not configured (SMTP_HOST): no email is sent, each one goes to the log with its links, which log in to the account',
+    );
   const alerts = new EmailLogger(config.ALERT_EMAILS, theMailer, app.log, files?.emailLog ?? null);
   app.decorate('alerts', alerts);
   const mail = new MailService(config, pool, theMailer, app.log, alerts);

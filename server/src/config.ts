@@ -54,7 +54,9 @@ const optionalFlag = z
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3000),
-  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
+  // Signs the session cookie. Unset: the app makes one at first start and keeps it in
+  // data/session-secret (`auth/sessionSecret.ts`).
+  SESSION_SECRET: optional(z.string().min(32, 'SESSION_SECRET must be at least 32 characters')),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // Time zone for log times and for the times shown on pages, e.g. Europe/Berlin. Unset: the host's
   // time zone.
@@ -71,6 +73,17 @@ const schema = z.object({
   // no otherwise. The session library does not send a Secure cookie at all over plain HTTP, so set
   // false only to try the site over HTTP on a home network.
   COOKIE_SECURE: optionalFlag,
+  // The proxies in front of the app whose X-Forwarded-For and X-Forwarded-Proto are believed:
+  // comma-separated addresses or ranges, e.g. 127.0.0.1 or 10.0.0.0/8. Unset: none, so the
+  // visitor's address is the one that connected.
+  TRUST_PROXY: optional(
+    z.string().transform((v) =>
+      v
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean),
+    ),
+  ),
 
   // Public address of the site, used for the links in emails (no trailing slash needed).
   PUBLIC_BASE_URL: optional(z.url()),
@@ -88,11 +101,13 @@ const schema = z.object({
   SMTP_PASSWORD: optional(z.string()),
   MAIL_FROM_ADDRESS: optional(z.email()),
   MAIL_FROM_NAME: z.string().default('Flytrace'),
-  // The address to write to with questions: shown in emails and in the privacy policy.
-  MAIL_CONTACT_ADDRESS: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.email().default('info@flytrace.com'),
-  ),
+  // The address to write to with questions: "Email us" at the foot of every page, and the emails.
+  // Needed with SMTP_HOST; unset, neither shows one.
+  MAIL_CONTACT_ADDRESS: optional(z.email()),
+  // The privacy policy: a file with the HTML of its text (no <html> or <body>, the site puts its
+  // own page around it), relative to the project folder or absolute, read at startup. Unset: no
+  // /privacy page and no link to it. A sample: docs/privacy-policy.sample.html.
+  PRIVACY_PAGE_FILE: optional(z.string()),
   // Where the alerts go (`EmailLogger`): comma-separated addresses, not shown to anybody. Empty: the
   // alerts are only logged.
   ALERT_EMAILS: z
@@ -107,9 +122,10 @@ const schema = z.object({
     .pipe(z.array(z.email())),
 
   // The map page (Google Maps JavaScript API): a browser key limited to this site's addresses, and the
-  // Map ID that the map's advanced markers need. Both are needed in production. While developing the map
-  // works without them: Google's DEMO_MAP_ID is used, and with no key the map is watermarked and shows
-  // a dialog saying that the page can't load Google Maps correctly (it can be closed).
+  // Map ID that the map's advanced markers need. Both are needed in production. Without them the map
+  // still works, to try the site: Google's DEMO_MAP_ID is used, and with no key the map is
+  // watermarked and shows a dialog saying that the page can't load Google Maps correctly (it can be
+  // closed).
   GOOGLE_MAPS_API_KEY: optional(z.string()),
   GOOGLE_MAPS_MAP_ID: optional(z.string()),
 });
@@ -122,6 +138,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const config = parsed.data;
   if (config.SMTP_HOST && !config.MAIL_FROM_ADDRESS)
     throw new Error('Invalid environment:\nMAIL_FROM_ADDRESS is required when SMTP_HOST is set');
+  if (config.SMTP_HOST && !config.MAIL_CONTACT_ADDRESS)
+    throw new Error('Invalid environment:\nMAIL_CONTACT_ADDRESS is required when SMTP_HOST is set');
   if (config.REQUIRE_CONFIRMED_EMAIL && config.NODE_ENV === 'production' && !config.SMTP_HOST)
     throw new Error(
       'Invalid environment:\nREQUIRE_CONFIRMED_EMAIL=true needs SMTP_HOST, otherwise no one can confirm',

@@ -38,7 +38,7 @@ export interface Mailer {
 }
 
 interface Log {
-  info(obj: object, msg: string): void;
+  warn(obj: object, msg: string): void;
 }
 
 export function createMailer(config: Config, log: Log): Mailer {
@@ -50,7 +50,9 @@ export function createMailer(config: Config, log: Log): Mailer {
     return {
       kind: 'log',
       async send(message) {
-        log.info(
+        // A WARN: whoever reads the log has the links of the message, and they log in to an
+        // account.
+        log.warn(
           { to: message.to, subject: message.subject },
           `Email (SMTP is not configured, not sent):\n${message.text}`,
         );

@@ -46,9 +46,10 @@ export async function mapRoutes(
   tracking: Tracking,
 ): Promise<void> {
   // Google's own Map ID for trying things out: with it, and with no key at all, the map still works
-  // while developing (watermarked, with a dialog that can be closed). Not used in production.
+  // (watermarked, with a dialog that can be closed). Not used in production when a key is given.
   const mapId =
-    config.GOOGLE_MAPS_MAP_ID ?? (config.NODE_ENV === 'production' ? undefined : 'DEMO_MAP_ID');
+    config.GOOGLE_MAPS_MAP_ID ??
+    (config.NODE_ENV === 'production' && config.GOOGLE_MAPS_API_KEY ? undefined : 'DEMO_MAP_ID');
 
   // A group that does not exist goes to the home page, as in the legacy site.
   app.get<{ Params: { id: string } }>('/map/:id', async (request, reply) => {

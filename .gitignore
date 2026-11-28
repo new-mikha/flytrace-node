@@ -8,3 +8,5 @@ db/legacy/dump/
 .DS_Store
 
 .idea/
+# The secret the app makes when SESSION_SECRET is unset (auth/sessionSecret.ts).
+data/
