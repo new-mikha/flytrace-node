@@ -10,3 +10,5 @@ db/legacy/dump/
 .idea/
 # The secret the app makes when SESSION_SECRET is unset (auth/sessionSecret.ts).
 data/
+# Local settings for `docker compose up` (README.md).
+docker-compose.override.yml
