@@ -19,7 +19,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 import { z } from 'zod';
-import type { Pool } from '../db.ts';
+import { type Pool, withTransaction } from '../db.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
 // ---- input rules ----
@@ -103,7 +103,11 @@ export async function findByLogin(
 // ---- registration ----
 
 export type RegisterResult =
-  { ok: true; userId: string } | { ok: false; field: 'username' | 'email'; message: string };
+  | { ok: true; userId: string; admin: boolean }
+  | { ok: false; field: 'username' | 'email'; message: string };
+
+/** Any number, the same for every registration: they wait for each other on it. */
+const REGISTER_LOCK = 7_310_411;
 
 /** A new address must not equal anybody's username either (both are login names). */
 export async function emailTaken(
@@ -133,16 +137,31 @@ export async function registerUser(
     message: 'This username is taken.',
   };
   if (await emailTaken(pool, input.email)) return taken;
+  // Hashed before the transaction: it takes a moment, and the lock is held meanwhile.
+  const hash = await hashPassword(input.password);
   try {
-    const { rows } = await pool.query<{ id: string }>(
-      `INSERT INTO users (username, email, password_hash, email_confirmed)
-        VALUES ($1, $2, $3, false) RETURNING id`,
-      [input.username, input.email, await hashPassword(input.password)],
-    );
-    await pool.query('INSERT INTO user_profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [
-      rows[0]!.id,
-    ]);
-    return { ok: true, userId: rows[0]!.id };
+    return await withTransaction(pool, async (client) => {
+      // The first account of a new site is its admin, so that no step is needed to make one.
+      // Registrations wait for each other here, or two at once could both be the first:
+      await client.query('SELECT pg_advisory_xact_lock($1)', [REGISTER_LOCK]);
+      const { rowCount } = await client.query('SELECT 1 FROM users LIMIT 1');
+      const admin = rowCount === 0;
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO users (username, email, password_hash, email_confirmed)
+          VALUES ($1, $2, $3, false) RETURNING id`,
+        [input.username, input.email, hash],
+      );
+      const userId = rows[0]!.id;
+      await client.query('INSERT INTO user_profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [
+        userId,
+      ]);
+      if (admin)
+        await client.query(
+          `INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE name = 'Admins'`,
+          [userId],
+        );
+      return { ok: true, userId, admin } as const;
+    });
   } catch (err) {
     if (isUniqueViolation(err)) return err.constraint?.includes('email') ? taken : nameTaken;
     throw err;

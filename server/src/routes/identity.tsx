@@ -302,6 +302,11 @@ export async function identityRoutes(
       user: username,
       userId: result.userId,
     });
+    if (result.admin)
+      audit(request, 'register.admin', 'The first account of the site is made an admin', {
+        user: username,
+        userId: result.userId,
+      });
     mail.queue(() => mail.sendConfirmEmail({ id: result.userId, username, email }, true));
 
     if (config.REQUIRE_CONFIRMED_EMAIL)

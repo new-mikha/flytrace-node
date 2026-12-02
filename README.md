@@ -1,25 +1,64 @@
 # Flytrace (Node + Postgres rewrite)
 
-Rewrite of https://www.flytrace.com/tracker (ASP.NET WebForms) on TypeScript, Fastify and Postgres.
+Rewrite of https://www.flytrace.com/tracker (ASP.NET WebForms) on Node, TypeScript, Postgres.
 
-**Milestone 1 (current):** organised legacy data migration plus a bare skeleton proving authentication
-(migrated users keep their passwords) and role-based authorisation (anonymous / user / `Admins`).
-No tracker polling or map yet.
+This app shows the satellite trackers of a group of people (SPOT messengers and Garmin inReach devices,
+carried by paraglider and hang glider pilots, hikers, sailors) live on one Google map, with their tracks of the
+last hours and their messages. A group's owner adds the trackers, then shares the link of the map, which anyone
+can open with no account. An owner can also load waypoints and set a task (a route of turnpoints, drawn on the
+map), for a competition or a day out. Positions and tracks are never stored: they are asked from SPOT and Garmin
+while somebody watches the map.
 
-## Setup
+## Quick start
+
+The app can be started and/or built from sources in a few different ways, from simple to more
+involved. In each case the first account registered on an empty database becomes the site's admin.
+
+### Docker image pull
+
+(TODO 2)
+
+### Building & starting inside the docker (still only docker is required)
+
+Needs only Docker with Compose (Docker Desktop has both). For now it is a few commands; once the app is a
+service in `docker-compose.yml` it will be one `docker compose up -d`.
 
 ```sh
-cp .env.example .env            # every setting may stay as it is, see below
-npm install
-docker compose up -d            # Postgres 16 on localhost:5433
-npm run db:reset                # dev only: drop, create, migrate (DB name must contain "_dev")
-npm run db:import-legacy -- db/legacy/dump/<timestamp>   # see db/legacy/README.md
-npm run dev                     # http://127.0.0.1:3000
+git clone https://github.com/new-mikha/flytrace-node.git && cd flytrace-node
+docker compose up -d db                  # Postgres 16 (also on localhost:5433)
+docker build -t flytrace-node:local .    # the app's image, a minute or two
+# Create the tables:
+docker run --rm --network flytrace-node_default \
+  -e DATABASE_URL=postgres://flytrace:flytrace@db:5432/flytrace_dev \
+  flytrace-node:local node dist/db/migrate.js
+# Start the app:
+docker run -d --name flytrace --network flytrace-node_default -p 127.0.0.1:3000:3000 \
+  -v flytrace-data:/app/data \
+  -e DATABASE_URL=postgres://flytrace:flytrace@db:5432/flytrace_dev -e COOKIE_SECURE=false \
+  flytrace-node:local
 ```
 
-Without a dump: `npm run user:create -- alice secret Admins`.
+Then open http://127.0.0.1:3000 and register. Notes:
 
-## Settings that may stay unset
+- `flytrace-node_default` is the network Compose made for the database; it is named after the folder, so it
+  differs if the repository was cloned into a folder of another name (`docker network ls` shows it).
+- The image runs in production mode, whose login cookie is sent over HTTPS only: `COOKIE_SECURE=false` lets
+  the login work on plain `http://`.
+- With no SMTP settings no email is sent: each one is in `docker logs flytrace`, with its links.
+- The volume `flytrace-data` keeps the session secret the app makes, so a new container keeps the logins.
+- Port 3000 taken (`npm run dev`)? `-p 127.0.0.1:3001:3000`.
+- Settings go in with `-e NAME=value`, see below. After a change to the code: `docker rm -f flytrace`, then
+  build and start again (and create the tables again when the schema changed).
+
+### Building & starting locally, connecting to a Docker-run Postgres database
+
+(TODO 4)
+
+### Building & starting locally, connecting to your instance of Postgres database
+
+(TODO 5)
+
+## Settings that may stay unset (this could be TODO 6)
 
 The app starts with none of these, so that it is easy to try:
 
