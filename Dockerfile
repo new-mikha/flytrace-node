@@ -18,8 +18,8 @@
 #  along with Flytrace.  If not, see <http://www.gnu.org/licenses/>.
 ###############################################################################
 
-# The app's image. What goes into the build is only what .dockerignore lets through: the image may
-# become public, so nothing secret or personal may get in.
+# The app's image. It may become public, so nothing secret or personal may get in: each COPY names
+# what it takes, and .dockerignore only keeps secrets out of the build context as well.
 
 # Compiles the TypeScript (needs the dev dependencies).
 FROM node:22-bookworm-slim AS build
@@ -27,8 +27,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json ./
-COPY server ./server
-COPY db ./db
+COPY server/src ./server/src
+COPY db/migrate.ts ./db/
+COPY db/migrations ./db/migrations
+# The legacy import, for a site moved from the old one (`npm run build` copies its SQL into dist/):
+COPY db/legacy/import-legacy.ts db/legacy/staging.sql db/legacy/transform.sql db/legacy/verify.sql ./db/legacy/
 RUN npm run build
 
 # What runs: the compiled code, the runtime dependencies and the static files.

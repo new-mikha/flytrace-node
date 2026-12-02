@@ -1,15 +1,9 @@
-# Only what the image is built from gets through; everything else (.env, data/, logs/, the legacy
-# dump, node_modules, .git, ...) stays out. The image may become public: nothing secret may get in.
-*
-!package.json
-!package-lock.json
-!tsconfig.json
-!server/
-!db/
-!public/
-# Inside the folders let through above:
-db/legacy/dump/
+# The Dockerfile's COPY lines name what goes into the image. This only keeps secrets, personal data and
+# bulky folders out of what is handed to the builder at all.
 **/.env*
+**/db/legacy/dump/
 **/data/
 **/logs/
-**/.DS_Store
+**/node_modules/
+dist/
+.git/
