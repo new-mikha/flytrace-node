@@ -50,8 +50,9 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   container (production mode, `127.0.0.1:3000`, so it clashes with `npm run dev`): the image's start command runs `dist/db/migrate.js`
   first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
   dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
-  (`ports: !override` to replace the port). `.dockerignore` lets through only
-  what the image is built from (an allow-list), never `.env*`, `data/`, `logs/` or the dump.
+  (`ports: !override` to replace the port). Each `COPY` in the `Dockerfile` names
+  what it takes (`server/src`, `db/migrate.ts`, the migrations, the legacy import; no tests, no `db/reset.ts`), and `.dockerignore`
+  only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
 - `npm run db:reset`: dev only, drops and recreates the DB (refuses unless the name contains `_dev`), then migrates.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
