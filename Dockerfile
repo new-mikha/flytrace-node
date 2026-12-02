@@ -44,4 +44,6 @@ COPY public ./public
 RUN mkdir data logs && chown node:node data logs
 USER node
 EXPOSE 3000
-CMD ["node", "dist/server/src/index.js"]
+# Creates or updates the tables first (nothing to do when they are up to date), then the app takes
+# the shell's place, so that it gets Docker's stop signal itself.
+CMD ["sh", "-c", "node dist/db/migrate.js && exec node dist/server/src/index.js"]

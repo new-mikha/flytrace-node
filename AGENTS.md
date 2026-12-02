@@ -37,7 +37,11 @@ from a parent workspace folder.
 
 TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 16 in Docker (port 5433).
 
-- `docker compose up -d`: start Postgres. `.env` is copied from `.env.example`.
+- `docker compose up -d db`: start Postgres alone (for `npm run dev`). `docker compose up -d` also builds and starts the app in a
+  container (production mode, `127.0.0.1:${FLYTRACE_PORT:-3000}`, so it clashes with `npm run dev` on 3000): the image's start command
+  runs `dist/db/migrate.js` first. `.env` is optional (`.env.example` lists the settings); compose passes it to the app container, with
+  `DATABASE_URL`, `PORT`, `NODE_ENV` and `COOKIE_SECURE` (default `false`) set by `docker-compose.yml`. `.dockerignore` lets through only
+  what the image is built from (an allow-list), never `.env*`, `data/`, `logs/` or the dump.
 - `npm run db:reset`: dev only, drops and recreates the DB (refuses unless the name contains `_dev`), then migrates.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
