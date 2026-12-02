@@ -47,9 +47,10 @@ the files here are the masters), and add any new place that holds secrets to thi
 TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 16 in Docker (port 5433).
 
 - `docker compose up -d db`: start Postgres alone (for `npm run dev`). `docker compose up -d` also builds and starts the app in a
-  container (production mode, `127.0.0.1:${FLYTRACE_PORT:-3000}`, so it clashes with `npm run dev` on 3000): the image's start command
-  runs `dist/db/migrate.js` first. `.env` is optional (`.env.example` lists the settings); compose passes it to the app container, with
-  `DATABASE_URL`, `PORT`, `NODE_ENV` and `COOKIE_SECURE` (default `false`) set by `docker-compose.yml`. `.dockerignore` lets through only
+  container (production mode, `127.0.0.1:3000`, so it clashes with `npm run dev`): the image's start command runs `dist/db/migrate.js`
+  first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
+  dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
+  (`ports: !override` to replace the port). `.dockerignore` lets through only
   what the image is built from (an allow-list), never `.env*`, `data/`, `logs/` or the dump.
 - `npm run db:reset`: dev only, drops and recreates the DB (refuses unless the name contains `_dev`), then migrates.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.

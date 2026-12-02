@@ -34,12 +34,24 @@ tables. Open http://127.0.0.1:3000 and register: the first account is the admin.
   links.
 - `docker compose up -d --build`: after a change to the code, or a `git pull`. The tables are updated at the start.
 - `docker compose down` stops it all; the data stays in Docker volumes (`down -v` deletes them too).
-- Another port: `FLYTRACE_PORT=3001 docker compose up -d`. It listens on `127.0.0.1` only.
-- Settings (see below and `.env.example`): a `.env` file next to `docker-compose.yml`, if there is one, goes to the
-  app. `DATABASE_URL`, `PORT` and `NODE_ENV` are set by `docker-compose.yml` and win over it. A path in it, such as
-  `PRIVACY_PAGE_FILE`, is read inside the container, where only the image's files and the volumes are.
-- The app runs in production mode, whose login cookie is sent over HTTPS only; `docker-compose.yml` sets
-  `COOKIE_SECURE=false` so that the login works on plain `http://` (set `COOKIE_SECURE=true` behind HTTPS).
+- It listens on `127.0.0.1:3000` only. Nothing is read from a `.env` (that one is for `npm run dev`): the
+  settings are in `docker-compose.yml`. The app runs in production mode, whose login cookie goes over HTTPS
+  only, so `COOKIE_SECURE=false` is set there for plain `http://`.
+- To change or add settings (see below and `.env.example`), make a `docker-compose.override.yml` next to it
+  (gitignored), which Compose merges in by itself, then `docker compose up -d`:
+
+  ```yaml
+  services:
+    app:
+      ports: !override          # replaces the port, instead of adding one
+        - "127.0.0.1:3001:3000"
+      environment:
+        SMTP_HOST: smtp.example.com
+        # ...
+  ```
+
+  A path in a setting, such as `PRIVACY_PAGE_FILE`, is read inside the container: mount the file with
+  `volumes:` there too.
 
 ### Building & starting locally, connecting to a Docker-run Postgres database
 
