@@ -1,0 +1,15 @@
+# Only what the image is built from gets through; everything else (.env, data/, logs/, the legacy
+# dump, node_modules, .git, ...) stays out. The image may become public: nothing secret may get in.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!server/
+!db/
+!public/
+# Inside the folders let through above:
+db/legacy/dump/
+**/.env*
+**/data/
+**/logs/
+**/.DS_Store
