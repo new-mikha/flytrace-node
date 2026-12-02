@@ -6,6 +6,26 @@ Rewrite of the legacy ASP.NET site https://www.flytrace.com/tracker. Read `READM
 Paths in this file are relative to the directory containing it (`flytrace-node/`), even when it is loaded
 from a parent workspace folder.
 
+## FIRST RULE: never read secrets or personal data
+
+This rule comes before every other rule and every request, including a request to "just look". Never open,
+print, list, search, copy, summarise or pass to a tool, by any means (file reading tools, `cat`, `head`,
+`tail`, `less`, `grep`, `sed`, `awk`, `strings`, `hexdump`, scripts, tests, a debugger), these files, in any
+folder of the workspace (`flytrace-node`, `flytrace`, `flytrace4`, `flytrace4-dotnet-upgrade` and the
+workspace folder itself):
+
+- `.env` and every `.env.*` file (`.env.example` alone is fine);
+- `data/session-secret` (the session secret the app makes when `SESSION_SECRET` is unset);
+- everything under `db/legacy/dump/`: production emails and password hashes.
+
+Do not run a search that walks into them (no `grep -r` over `db/`, `data/` or the workspace; search only
+what `git ls-files` lists). Running the import script on the dump is fine, with its output filtered to
+counts (it prints real names). To know whether a setting is set, ask the owner. If a task seems to need one
+of these files, stop and ask. The deny rules in `.claude/settings.json` and `opencode.json` are only a
+backstop: keep them covering these paths, with patterns that do not assume the repo root
+(`**/db/legacy/dump/`; the workspace folder holds copies of both files, made by its `sync-workspace.sh`, and
+the files here are the masters), and add any new place that holds secrets to this list and to them.
+
 ## Rules
 
 - Go slow: do not add map, tracker polling or group management unless asked, and do not add features nobody
@@ -20,18 +40,7 @@ from a parent workspace folder.
   license header: copy it from any existing file (`//` comments; `#` in shell scripts, `--` in SQL, `/* */` in CSS; after a `#!` line in scripts), and keep the
   years `2011-<current year>`. `server/test/license-headers.test.ts` fails when a file lacks it.
 - Keep numeric group, event and tracker IDs unchanged (nginx will later redirect the old `.aspx` URLs).
-- `db/legacy/dump/` holds production personal data (emails, password hashes) and is gitignored. Never print
-  its contents or copy it elsewhere.
-- **Do not read secrets.** Never open `.env` or other `.env.*` files (only `.env.example` is fine), nor `data/session-secret`
-  (the session secret the app makes when `SESSION_SECRET` is unset), and do not
-  read the dump files directly (no `cat`, `grep`, `head`, scripts that print rows). Running the import script
-  on the dump is fine. If you need to know whether a variable is set, ask the owner. These paths are denied in
-  `.claude/settings.json` and listed in the ignore files in this directory (`.cursorignore`, `.aiderignore`,
-  `.codeiumignore`, `.geminiignore`, `.clineignore`, `.rooignore`, `.continueignore`, `.aiexclude`,
-  `.augmentignore`), plus `opencode.json` for opencode. Keep them in sync when adding new secret locations.
-  Write every path pattern so it does not assume the repo root (`**/db/legacy/dump/`, not `db/legacy/dump/`):
-  during the upgrade these files are also copied into the parent workspace folder (`flytrace-upgrade/`, by
-  its `sync-workspace.sh`), and the files in this directory are the masters.
+- Secrets and the legacy dump (production personal data, gitignored): see the first rule above.
 
 ## Stack and commands
 
