@@ -380,6 +380,9 @@ into the repository.
   the app starts with no `.env` to fill in. The cookie
   is Secure in production (`COOKIE_SECURE` in .env overrides): `@fastify/session` sends no cookie at all for a Secure cookie
   over plain HTTP, so a production login only works behind HTTPS (the proxy must send `X-Forwarded-Proto`) or with `COOKIE_SECURE=false`.
+- The first account registered on an empty database (no users at all) gets the `Admins` role, so a new site needs no step to make
+  an admin (`registerUser`; registrations take a Postgres advisory lock, so two at once cannot both be first; audited `register.admin`).
+  `npm run user:create` stays for making accounts by hand; an imported dump brings its own admins.
 - Login accepts username or email (both unique, case-insensitive). The import wraps legacy SHA-1 hashes in argon2id (`flytrace2|<salt>|<argon2id of the SHA-1 bytes>`, `wrapLegacyHash`), since the passwords are not known; `flytrace1|...` (still in a dev database imported earlier, and in tests) and `flytrace2|...` are verified
   and upgraded to argon2id on first login. Roles come from `user_roles`, loaded from the DB on every request.
 - Registration rejects a username equal to another user's email (usernames cannot contain `@`, and a new email
