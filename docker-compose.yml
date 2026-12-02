@@ -1,3 +1,6 @@
+# Everything in Docker: `docker compose up -d` builds the app's image from this folder, starts Postgres
+# and then the app on http://127.0.0.1:3000. `docker compose up -d db` starts Postgres alone, for
+# `npm run dev`. Settings: an optional .env next to this file (see .env.example and README.md).
 services:
   db:
     image: postgres:16
@@ -10,5 +13,34 @@ services:
       - "5433:5432"   # 5433 so it does not clash with a local Postgres.app on 5432
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "flytrace", "-d", "flytrace_dev"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    # These win over the .env, which is written for `npm run dev`:
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://flytrace:flytrace@db:5432/flytrace_dev
+      # The login cookie of production mode goes over HTTPS only; this is plain http://.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "127.0.0.1:${FLYTRACE_PORT:-3000}:3000"
+    volumes:
+      - appdata:/app/data   # the session secret the app makes
+      - applogs:/app/logs   # log files, with LOG_DIR=logs
+
 volumes:
   pgdata:
+  appdata:
+  applogs:

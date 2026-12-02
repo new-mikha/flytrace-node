@@ -20,35 +20,26 @@ involved. In each case the first account registered on an empty database becomes
 
 ### Building & starting inside the docker (still only docker is required)
 
-Needs only Docker with Compose (Docker Desktop has both). For now it is a few commands; once the app is a
-service in `docker-compose.yml` it will be one `docker compose up -d`.
+Needs only Docker with Compose (Docker Desktop has both):
 
 ```sh
 git clone https://github.com/new-mikha/flytrace-node.git && cd flytrace-node
-docker compose up -d db                  # Postgres 16 (also on localhost:5433)
-docker build -t flytrace-node:local .    # the app's image, a minute or two
-# Create the tables:
-docker run --rm --network flytrace-node_default \
-  -e DATABASE_URL=postgres://flytrace:flytrace@db:5432/flytrace_dev \
-  flytrace-node:local node dist/db/migrate.js
-# Start the app:
-docker run -d --name flytrace --network flytrace-node_default -p 127.0.0.1:3000:3000 \
-  -v flytrace-data:/app/data \
-  -e DATABASE_URL=postgres://flytrace:flytrace@db:5432/flytrace_dev -e COOKIE_SECURE=false \
-  flytrace-node:local
+docker compose up -d
 ```
 
-Then open http://127.0.0.1:3000 and register. Notes:
+The first start builds the app's image (a minute or two), then starts Postgres and the app, which creates its
+tables. Open http://127.0.0.1:3000 and register: the first account is the admin.
 
-- `flytrace-node_default` is the network Compose made for the database; it is named after the folder, so it
-  differs if the repository was cloned into a folder of another name (`docker network ls` shows it).
-- The image runs in production mode, whose login cookie is sent over HTTPS only: `COOKIE_SECURE=false` lets
-  the login work on plain `http://`.
-- With no SMTP settings no email is sent: each one is in `docker logs flytrace`, with its links.
-- The volume `flytrace-data` keeps the session secret the app makes, so a new container keeps the logins.
-- Port 3000 taken (`npm run dev`)? `-p 127.0.0.1:3001:3000`.
-- Settings go in with `-e NAME=value`, see below. After a change to the code: `docker rm -f flytrace`, then
-  build and start again (and create the tables again when the schema changed).
+- `docker compose logs -f app`: the app's log. With no SMTP settings no email is sent: each one is there, with its
+  links.
+- `docker compose up -d --build`: after a change to the code, or a `git pull`. The tables are updated at the start.
+- `docker compose down` stops it all; the data stays in Docker volumes (`down -v` deletes them too).
+- Another port: `FLYTRACE_PORT=3001 docker compose up -d`. It listens on `127.0.0.1` only.
+- Settings (see below and `.env.example`): a `.env` file next to `docker-compose.yml`, if there is one, goes to the
+  app. `DATABASE_URL`, `PORT` and `NODE_ENV` are set by `docker-compose.yml` and win over it. A path in it, such as
+  `PRIVACY_PAGE_FILE`, is read inside the container, where only the image's files and the volumes are.
+- The app runs in production mode, whose login cookie is sent over HTTPS only; `docker-compose.yml` sets
+  `COOKIE_SECURE=false` so that the login works on plain `http://` (set `COOKIE_SECURE=true` behind HTTPS).
 
 ### Building & starting locally, connecting to a Docker-run Postgres database
 
