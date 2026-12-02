@@ -132,7 +132,18 @@ const schema = z.object({
 
 export type Config = z.infer<typeof schema>;
 
+/**
+ * The Postgres of docker-compose.yml (`docker compose up -d db`): outside production, DATABASE_URL
+ * may be left out, so that no .env is needed to start.
+ */
+export const DEV_DATABASE_URL = 'postgres://flytrace:flytrace@127.0.0.1:5433/flytrace_dev';
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  if (!env.DATABASE_URL) {
+    if (env.NODE_ENV === 'production')
+      throw new Error('Invalid environment:\nDATABASE_URL is required in production');
+    env = { ...env, DATABASE_URL: DEV_DATABASE_URL };
+  }
   const parsed = schema.safeParse(env);
   if (!parsed.success) throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   const config = parsed.data;
