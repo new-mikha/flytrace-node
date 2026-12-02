@@ -53,6 +53,10 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   (`ports: !override` to replace the port). Each `COPY` in the `Dockerfile` names
   what it takes (`server/src`, `db/migrate.ts`, the migrations, the legacy import; no tests, no `db/reset.ts`), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
+- `npm run db:setup` (`db/setup.ts`): for a new site, creates the database of `DATABASE_URL` when it is missing (from the server's
+  `postgres` database; a user who may not create one gets the `psql` line to ask for), then applies the migrations; safe to run again.
+  `npm run db:migrate` applies new migrations only. `DATABASE_URL` defaults outside production to the compose Postgres
+  (`DEV_DATABASE_URL` in `config.ts`), so `npm run dev` needs no `.env`; production requires it.
 - `npm run db:reset`: dev only, drops and recreates the DB (refuses unless the name contains `_dev`), then migrates.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.

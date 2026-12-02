@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { sessionSecret } from '../src/auth/sessionSecret.ts';
-import { loadConfig } from '../src/config.ts';
+import { DEV_DATABASE_URL, loadConfig } from '../src/config.ts';
 
 const BASE = { DATABASE_URL: 'postgres://x@127.0.0.1/x_dev' };
 
@@ -65,6 +65,18 @@ describe('the email settings', () => {
     expect(loadConfig({ ...smtp, MAIL_CONTACT_ADDRESS: 'b@example.com' }).SMTP_HOST).toBe(
       'smtp.example.com',
     );
+  });
+});
+
+describe('DATABASE_URL', () => {
+  it('is the Postgres of docker-compose.yml when unset, outside production', () => {
+    expect(loadConfig({}).DATABASE_URL).toBe(DEV_DATABASE_URL);
+    expect(loadConfig({ DATABASE_URL: '' }).DATABASE_URL).toBe(DEV_DATABASE_URL);
+    expect(loadConfig(BASE).DATABASE_URL).toBe(BASE.DATABASE_URL);
+  });
+
+  it('is required in production', () => {
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL is required/);
   });
 });
 
