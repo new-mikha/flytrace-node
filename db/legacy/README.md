@@ -24,6 +24,19 @@ npm run db:import-legacy -- db/legacy/dump/20251101_181031
 
 The import refuses to run into a database that already has users.
 
+From the Docker image, as on a server: the container makes the tables at each start, so on a new site run the
+import before the app has ever been opened (no account registered yet), with the dump folder mounted read-only:
+
+```sh
+docker compose up -d --wait db
+docker compose run --rm --no-deps app node dist/db/setup.js
+docker compose run --rm --no-deps -v ./import/<timestamp>:/app/import:ro app node dist/db/legacy/import-legacy.js import
+docker compose up -d --wait
+```
+
+It takes about a minute (wrapping 1375 passwords in argon2id), all in one transaction: a failure leaves the database
+empty, ready to try again. It prints real user names (the renames), so keep its output off shared screens and logs.
+
 ## CSV contract
 
 - One file per table, header row, comma separated, UTF-8. Column order as in `staging.sql`.
