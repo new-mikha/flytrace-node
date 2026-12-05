@@ -42,6 +42,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY public ./public
+# The AGPL's text goes with every copy of the program, a published image included:
+COPY LICENSE ./
 # data/ holds the generated session secret, logs/ the log files when LOG_DIR=logs: both are for
 # volumes, and writable by the user the app runs as.
 RUN mkdir data logs && chown node:node data logs
