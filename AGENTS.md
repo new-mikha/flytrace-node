@@ -65,12 +65,10 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   (`docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`), then `npm run db:setup` creates it with empty tables.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
-- `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it. `scripts/deploy.sh user@host` builds and
-  copies `dist/`, `public/`, `package.json` and `package-lock.json` to the server (home Raspberry Pi); the server keeps its `.env`,
-  `node_modules` and database. There, `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app.
-  The app runs there as the systemd service `flytrace` (`deploy/flytrace.service`, installed once by `scripts/setup-service.sh user@host`,
-  which also allows passwordless `sudo systemctl restart flytrace` only). `scripts/deploy.sh` runs `npm ci --omit=dev` on the server when
-  `package-lock.json` changed, restarts the service and fails unless the home page answers 200 within 30 seconds.
+- `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it (the `Dockerfile` runs it). Built,
+  `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app. `scripts/push-image.sh <user>/<repo>`
+  builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. The Pi's
+  deployment scripts and systemd unit were removed (5 Dec 2026): production will run the image (see Hosting).
 
 UI: pages are server-rendered with Preact JSX (`server/src/views/*.tsx`, `preact-render-to-string`; Preact escapes
 text and attributes by default, so avoid `dangerouslySetInnerHTML` for user data), styled with Bootstrap 5 CSS and
@@ -363,8 +361,7 @@ into the repository.
   (`${POSTGRES_PASSWORD:?...}`, made with `openssl rand -hex 24`; it counts only when Postgres first creates its data), the app's `DATABASE_URL`
   has the host `db`, and no database port is published. `restart: unless-stopped` on both services. Fastify trusts only the proxies listed in
   `TRUST_PROXY` (.env; unset: none), so set it to the proxy's address there (rate limiter and audit lines need the visitor's address, not the
-  proxy's). `deploy/` and `scripts/deploy.sh` /
-  `setup-service.sh` are the Pi's way and stay until the move is done.
+  proxy's).
 - **Network:** only TCP 443 is open (Oracle's security list, and the machine's own iptables: Oracle's Ubuntu images reject everything else, so a
   rule is inserted above the final REJECT and saved with `netfilter-persistent`), plus 22 for SSH. No port 80. The proxy's address may be put
   into the 443 rule once it is known.
