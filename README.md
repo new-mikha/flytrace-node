@@ -105,7 +105,7 @@ npm run dev
 - `npm test` adds its own rows to this database: never point it at one that holds real data.
 - Emails, `git pull` and the rest: as in the section above.
 
-## Settings that may stay unset (this could be TODO 6)
+## Settings that may stay unset
 
 The app starts with none of these, so that it is easy to try:
 
@@ -129,14 +129,12 @@ The app starts with none of these, so that it is easy to try:
 
 ## Layout
 
-- `server/src/` Fastify app: `auth/` (legacy + argon2 password verification, Postgres-backed sessions, `requireLogin` / `requireRole` guards), `routes/identity.tsx` + `routes/account.tsx` (log in with optional authenticator code, register, confirm email, forgot/reset password, My account), `mail/` (SMTP via nodemailer; logs instead when `SMTP_HOST` is empty), `routes/pages.ts` (bare pages `/groups`, `/admin`, `/403`).
+- `server/src/` Fastify app: `auth/` (legacy + argon2 password verification, Postgres-backed sessions, `requireLogin` / `requireRole` guards), `mail/` (SMTP via nodemailer; logs instead when `SMTP_HOST` is empty), `routes/` one file per area: `identity.tsx` (log in with optional authenticator code, register, confirm email, forgot/reset password), `account.tsx` and `settings.tsx` (Settings), `home.tsx`, `groups.tsx` (the group editor), `events.tsx` and `waypoints.tsx` (tasks and waypoints), `map.tsx` (the map page and its two requests), `admin.tsx` (users and trackers in memory), `privacy.tsx`, `errors.tsx`.
 - `server/src/views/` Preact (JSX) pages and components, rendered to HTML on the server; `server/src/repo/` SQL queries; `public/` our own CSS, JS and images (served at `/assets/`). Bootstrap and Font Awesome come from `node_modules` (served at `/vendor/`).
 - `server/src/tracking/` the polling of the SPOT and inReach feeds and what the map page is sent (`wire.ts`, `mapResponses.ts`); the map page itself is `routes/map.tsx`, `views/MapPage.tsx` and `public/js/map/` (the legacy script, little changed). Run the app as one process only: the polling lives in it, so a second one would hit every feed twice.
 - `db/migrations/*.sql` schema, applied by `npm run db:setup`, which also creates a missing database (tracked in `schema_migrations`).
 - `db/legacy/` migration from the original MSSQL database; `db/legacy/dump/` is gitignored (personal data).
-- `server/test/` vitest: unit tests for password hashing and an end-to-end auth flow against the dev DB.
-
-`npm test`, `npm run typecheck`.
+- `server/test/` vitest tests, many of them against the dev database (`npm test`); `server/e2e/` browser tests (`npm run test:e2e`).
 
 ## Logs
 
