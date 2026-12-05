@@ -97,8 +97,9 @@ The npm scripts, all of those in `package.json`:
 - `npm run dev`: the app on http://127.0.0.1:3000 (`PORT` to change it), restarted on every change to its code.
 - `npm run db:setup`: creates the database of `DATABASE_URL` if it is missing, then the tables not made yet. Needs
   the Postgres server running, like every script below that uses the database.
-- `npm test`: the tests. They need the Postgres server of `DATABASE_URL` running, but not the app. They do not
-  touch the database there: each run makes a database of its own on that server (`flytrace_dev_test_<random>`),
+- `npm test`: the tests. They need the Postgres server of `DATABASE_URL` running, but not the app:
+  `docker compose up -d db` starts the Docker one, which is what they use with no `.env` (or with `DATABASE_URL`
+  unset in it). They do not touch the database there: each run makes a database of its own on that server (`flytrace_dev_test_<random>`),
   with the tables, and drops it at the end. A run that is killed half way leaves its database behind; drop it with
   `dropdb` (`docker exec flytrace-pg dropdb -U flytrace <name>` for the Docker one).
 - `npm run test:e2e`: the browser tests. They start an app of their own on a free port, get a database of their
