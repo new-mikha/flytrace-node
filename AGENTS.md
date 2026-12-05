@@ -50,7 +50,8 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   container (production mode, `127.0.0.1:3000`, so it clashes with `npm run dev`): the image's start command runs `dist/db/setup.js`
   first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
   dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
-  (`ports: !override` to replace the port). Each `COPY` in the `Dockerfile` names
+  (`ports: !override` to replace the port). The app service has a health check (Node's `fetch` of `/login`, the image has no curl), so
+  `docker compose up -d --wait` returns once the site answers; the README's quick start prints the link after it. Each `COPY` in the `Dockerfile` names
   what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
 - `npm run db:setup` (`db/setup.ts`), the one database command (owner's choice, 5 Dec 2026: no separate `db:migrate`): creates the

@@ -34,6 +34,13 @@ services:
       COOKIE_SECURE: "false"
     ports:
       - "127.0.0.1:3000:3000"
+    # Healthy once the app answers, so that `docker compose up -d --wait` returns when it can be used.
+    # The image has no curl: Node's fetch asks.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
     volumes:
       - appdata:/app/data   # the session secret the app makes
       - applogs:/app/logs   # log files, with LOG_DIR=logs
