@@ -17,7 +17,24 @@ involved. In each case the first account registered on an empty database becomes
 
 ### Docker image pull
 
-(TODO 2)
+Needs only Docker with Compose, and no copy of the project: one command fetches the compose file and runs the
+published image ([`mikha/flytrace`](https://hub.docker.com/r/mikha/flytrace) on Docker Hub, amd64 and arm64) with
+Postgres 16:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/new-mikha/flytrace-node/main/docker-compose.image.yml | docker compose -f - up -d --wait
+```
+
+Then open http://127.0.0.1:3000 and register: the first account is the admin. The app creates its tables at the
+start.
+
+- The file is `docker-compose.image.yml` in this repository. Its project is named `flytrace`, so these work from any
+  folder: `docker compose -p flytrace logs app` (the log; until SMTP is set up, emails go there, links included),
+  `docker compose -p flytrace down` (stops it; the data stays in Docker volumes, `down -v` deletes them too).
+- A newer image: the same command with `--pull always` at the end.
+- To change settings, download the file, put a `docker-compose.override.yml` next to it as in the section below, and
+  run `docker compose -f docker-compose.image.yml -f docker-compose.override.yml up -d --wait` (with `-f`, Compose
+  does not pick up the override by itself).
 
 ### Building & starting everything inside Docker
 
