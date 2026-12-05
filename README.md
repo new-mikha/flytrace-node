@@ -34,7 +34,9 @@ tables. `--wait` returns once the app answers. Open the link and register: the f
 - `docker compose logs -f app`: the app's log. With no SMTP settings no email is sent: each one is there, with its
   links. The same lines go to daily files in the `applogs` volume (`docker compose exec app ls logs`, then for example
   `docker compose exec app tail -f logs/info.<date>.log`). Times are UTC, unless `LOG_TIMEZONE` is set.
-- `docker compose up -d --build`: after a change to the code, or a `git pull`. The tables are updated at the start.
+- `docker compose up -d --build`: after a change to the code, or a `git pull`. Without `--build`, `up` starts the
+  image it built before, even after a `docker compose down`, so the old code would run. The tables are updated at the
+  start.
 - `docker compose down` stops it all; the data stays in Docker volumes (`down -v` deletes them too).
 - It listens on `127.0.0.1:3000` only. Nothing is read from a `.env` (that one is for `npm run dev`): the
   settings are in `docker-compose.yml`. The app runs in production mode, whose login cookie goes over HTTPS

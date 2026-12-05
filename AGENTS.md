@@ -51,7 +51,7 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
   dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
   (`ports: !override` to replace the port). The app service has a health check that only opens a connection to its port (Node's
-  `net`, the image has no curl; a page request would add a log line each time; every second while starting, then every 30 s), so
+  `net`, the image has no curl; a page request would add a log line each time; every second while starting, then every 5 s; the production compose file, in the private hosting repo, has its own), so
   `docker compose up -d --wait` returns once the site answers; the README's quick start prints the link after it. Compose also sets
   `LOG_FORMAT=readable` (readable `docker compose logs`) and `LOG_DIR=logs` (daily files in the `applogs` volume). Each `COPY` in the `Dockerfile` names
   what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests), and `.dockerignore`

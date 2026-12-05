@@ -39,12 +39,12 @@ services:
       - "127.0.0.1:3000:3000"
     # Healthy once the app's port takes connections (it opens after the migrations and the start), so
     # that `docker compose up -d --wait` returns when the site can be used. Only a connection, not a
-    # page: a request would be a log line each time. Every second while it starts, then every 30.
+    # page: a request would be a log line each time. Every second while it starts, then every 5.
     healthcheck:
       test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
       start_period: 60s
       start_interval: 1s
-      interval: 30s
+      interval: 5s
       timeout: 5s
     volumes:
       - appdata:/app/data   # the session secret the app makes
