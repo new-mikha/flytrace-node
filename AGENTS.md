@@ -58,7 +58,7 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   pipes it from GitHub into `docker compose -f - up -d --wait`. Project name `flytrace` (in the file), no container name and no
   published database port, so it can run next to the dev stack; its `db` service must stay the one of `docker-compose.yml` minus
   those two (`server/test/compose-files.test.ts` compares them as text). Each `COPY` in the `Dockerfile` names
-  what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests), and `.dockerignore`
+  what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import, and `LICENSE` at `/app/LICENSE`; no tests), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
 - `npm run db:setup` (`db/setup.ts`), the one database command (owner's choice, 5 Dec 2026: no separate `db:migrate`): creates the
   database of `DATABASE_URL` when it is missing (from the server's `postgres` database; a user who may not create one gets the `psql`
