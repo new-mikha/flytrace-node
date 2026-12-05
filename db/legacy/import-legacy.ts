@@ -134,8 +134,8 @@ async function main(): Promise<void> {
     } = await pool.query<{ n: string }>('SELECT count(*) AS n FROM users');
     if (Number(existing?.n) > 0) {
       console.error(
-        `Target database already has ${existing?.n} users; import only into an empty schema (see npm
-          run db:reset).`,
+        `Target database already has ${existing?.n} users; import only into an empty database (see
+          db/legacy/README.md).`,
       );
       process.exit(1);
     }

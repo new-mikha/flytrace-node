@@ -761,7 +761,7 @@ Deployment: IIS, `Site update scripts/*.ps1|cmd` zip the site and apply updates;
 ## 11. Where the migration stands (this repo) and what remains
 
 ### 11.1 Done (milestone 1, Oct 2026)
-- `db/migrations/0001_schema.sql`: clean snake_case schema (§2.4). `db/migrate.ts`, `db/reset.ts` (dev only, `_dev` guard).
+- `db/migrations/0001_schema.sql`: clean snake_case schema (§2.4). `db/migrate.ts`, applied by `db/setup.ts` (`npm run db:setup`).
 - `db/legacy/`: CSV dump import (`staging.sql` → `transform.sql` → `verify.sql`, one transaction, counts verified;
   `README.md` documents the CSV contract). Production dump `20251101_181031` imported locally: 1375 users (zawad20
   excluded), 1300 groups, 3386 trackers, 1110 events, 1258 profiles, 10393 waypoints, 2139 task rows.

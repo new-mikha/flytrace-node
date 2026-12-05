@@ -51,14 +51,15 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
   dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
   (`ports: !override` to replace the port). Each `COPY` in the `Dockerfile` names
-  what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests, no `db/reset.ts`), and `.dockerignore`
+  what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
 - `npm run db:setup` (`db/setup.ts`), the one database command (owner's choice, 5 Dec 2026: no separate `db:migrate`): creates the
   database of `DATABASE_URL` when it is missing (from the server's `postgres` database; a user who may not create one gets the `psql`
   line to ask for), then applies the migrations not applied yet (`runMigrations` in `db/migrate.ts`); run it for a new site and after
   every new migration, it leaves what is there alone. `DATABASE_URL` defaults outside production to the compose Postgres
   (`DEV_DATABASE_URL` in `config.ts`), so `npm run dev` needs no `.env`; production requires it.
-- `npm run db:reset`: dev only, drops and recreates the DB (refuses unless the name contains `_dev`), then migrates.
+- No reset command (removed 5 Dec 2026, too dangerous to have at hand): to start the dev database again, drop it by hand
+  (`docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`), then `npm run db:setup` creates it with empty tables.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
 - `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it. `scripts/deploy.sh user@host` builds and
@@ -76,7 +77,7 @@ Font Awesome Free, both served straight from `node_modules` under `/vendor/`. Ou
 
 The schema is not deployed yet, so `db/migrations/0001_schema.sql` is edited in place (the owner wants a single
 migration during the dev phase: do not add `0002_...`); once deployed, add new numbered migrations instead. After
-editing it, tell the owner how to rebuild the dev DB: `npm run db:reset`, then `npm run db:import-legacy -- ...`
+editing it, tell the owner how to rebuild the dev DB: `docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`, `npm run db:setup`, then `npm run db:import-legacy -- ...`
 (the imported dump already contains an admin, so `user:create` is not needed). Do not reset it yourself.
 
 `DATABASE_URL` points at `127.0.0.1`, not `localhost`: on the owner's Mac, opening a new connection to `localhost` stalled for exactly 5 seconds about once in 30 runs of the tests, in the name lookup (caught on 6 Nov 2026 with a tracer in the test process; 72 clean runs with the address). A test that fails with "timed out in 5000ms" on a machine with `localhost` there is most likely that.
