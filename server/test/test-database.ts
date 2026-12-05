@@ -48,7 +48,16 @@ export default async function setup(): Promise<() => Promise<void>> {
   const base = process.env.DATABASE_URL || DEV_DATABASE_URL;
   const name = `${databaseName(base)}_test_${randomBytes(3).toString('hex')}`;
   const url = withDatabase(base, name);
-  await onServer(base, `CREATE DATABASE "${name}"`);
+  try {
+    await onServer(base, `CREATE DATABASE "${name}"`);
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'ECONNREFUSED') throw err;
+    const { hostname, port } = new URL(base);
+    throw new Error(
+      `No Postgres answers at ${hostname}:${port || 5432} (DATABASE_URL). ` +
+        'For the Docker one: docker compose up -d db',
+    );
+  }
   const pool = createPool(url);
   try {
     await runMigrations(pool);

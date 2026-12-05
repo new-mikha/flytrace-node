@@ -71,7 +71,7 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
 - `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it (the `Dockerfile` runs it). Built,
   `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app. `scripts/push-image.sh <user>/<repo>`
-  builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. The Pi's
+  runs `typecheck`, `npm test` and `test:e2e` (any failure: nothing is built), then builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. The Pi's
   deployment scripts and systemd unit were removed (5 Dec 2026): production will run the image (see Hosting).
 
 UI: pages are server-rendered with Preact JSX (`server/src/views/*.tsx`, `preact-render-to-string`; Preact escapes
