@@ -1,6 +1,7 @@
 # Flytrace (Node + Postgres rewrite)
 
-Rewrite of https://www.flytrace.com/tracker (ASP.NET WebForms) on Node, TypeScript, Postgres.
+A rewrite of Flytrace on Node, TypeScript and Postgres. The original Flytrace (https://github.com/new-mikha/flytrace)
+is an ASP.NET WebForms app, running at https://www.flytrace.com/tracker.
 
 This app shows the satellite trackers of a group of people (SPOT messengers and Garmin inReach devices,
 carried by paraglider and hang glider pilots, hikers, sailors) live on one Google map, with their tracks of the
@@ -43,8 +44,8 @@ tables. `--wait` returns once the app answers. Open the link and register: the f
   ```yaml
   services:
     app:
-      ports: !override          # replaces the port, instead of adding one
-        - "127.0.0.1:3001:3000"
+      ports: !override # replaces the port, instead of adding one
+        - '127.0.0.1:3001:3000'
       environment:
         SMTP_HOST: smtp.example.com
         # ...
