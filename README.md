@@ -19,28 +19,22 @@ involved. In each case the first account registered on an empty database becomes
 
 (TODO 2)
 
-### Building & starting inside the docker (still only docker is required)
+### Building & starting everything inside Docker
 
-Needs only Docker with Compose (Docker Desktop has both):
+Needs only Docker with Compose (Docker Desktop has both). Check out the project, then:
 
 ```sh
-git clone https://github.com/new-mikha/flytrace-node.git && cd flytrace-node
-docker compose up -d --wait && echo "Flytrace is running: http://127.0.0.1:3000"
+docker compose up -d --wait
+# The app should be available at http://127.0.0.1:3000 then
 ```
 
 The first start builds the app's image (a minute or two), then starts Postgres and the app, which creates its
 tables. `--wait` returns once the app answers. Open the link and register: the first account is the admin.
 
-- `docker compose logs -f app`: the app's log. With no SMTP settings no email is sent: each one is there, with its
-  links. The same lines go to daily files in the `applogs` volume (`docker compose exec app ls logs`, then for example
-  `docker compose exec app tail -f logs/info.<date>.log`). Times are UTC, unless `LOG_TIMEZONE` is set.
+- `docker compose down` stops it all; the data stays in Docker volumes (`down -v` deletes them too).
 - `docker compose up -d --build`: after a change to the code, or a `git pull`. Without `--build`, `up` starts the
   image it built before, even after a `docker compose down`, so the old code would run. The tables are updated at the
   start.
-- `docker compose down` stops it all; the data stays in Docker volumes (`down -v` deletes them too).
-- It listens on `127.0.0.1:3000` only. Nothing is read from a `.env` (that one is for `npm run dev`): the
-  settings are in `docker-compose.yml`. The app runs in production mode, whose login cookie goes over HTTPS
-  only, so `COOKIE_SECURE=false` is set there for plain `http://`.
 - To change or add settings (see below and `.env.example`), make a `docker-compose.override.yml` next to it
   (gitignored), which Compose merges in by itself, then `docker compose up -d`:
 
@@ -57,23 +51,26 @@ tables. `--wait` returns once the app answers. Open the link and register: the f
   A path in a setting, such as `PRIVACY_PAGE_FILE`, is read inside the container: mount the file with
   `volumes:` there too.
 
+- Until SMTP is set up (`SMTP_HOST`), no email is sent: the text of each, links included, goes to
+  the app's log (`docker compose logs app`).
+
 ### Building & starting locally, connecting to a Docker-run Postgres database
 
 Needs Docker and Node.js 22 or later. The way to work on the code:
 
 ```sh
-git clone https://github.com/new-mikha/flytrace-node.git && cd flytrace-node
-docker compose up -d db     # Postgres 16 alone, on 127.0.0.1:5433
+# DB in Docker, and the app runs locally:
+docker compose up -d db
 npm install
-npm run db:setup            # creates the tables (and the database, when it is missing)
-npm run dev                 # http://127.0.0.1:3000, restarts on every change of the code
+npm run db:setup
+npm run dev
 ```
 
-- No `.env` is needed: outside production the app uses that Postgres when `DATABASE_URL` is unset. To change a
-  setting, copy `.env.example` to `.env` and edit it.
+- `.env` is optional. To change a setting, copy `.env.example` to `.env` and edit it.
+- Until SMTP is set up (`SMTP_HOST`), no email is sent: the text of each, links included, goes to
+  the app's log (the output of `npm run dev`).
 - After a `git pull` that brings a new migration (in `db/migrations/`), run `npm run db:setup` again: it adds
   what is new and leaves the rest alone.
-
 - `db` matters in `docker compose up -d db`: without it Compose also starts the app in a container, on the same
   port 3000.
 - `npm test` runs the tests against this database (they add their own rows, and need no server running);
