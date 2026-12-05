@@ -39,7 +39,7 @@ the files here are the masters), and add any new place that holds secrets to thi
 - License: AGPL-3.0-or-later (`LICENSE`, `package.json`). Every new source file (`.ts`, `.tsx`, `.js`, `.css`, `.sql`, `.sh`) starts with the
   license header: copy it from any existing file (`//` comments; `#` in shell scripts, `--` in SQL, `/* */` in CSS; after a `#!` line in scripts), and keep the
   years `2011-<current year>`. `server/test/license-headers.test.ts` fails when a file lacks it.
-- Keep numeric group, event and tracker IDs unchanged (the web server in front will later redirect the old `.aspx` URLs).
+- Keep numeric group, event and tracker IDs unchanged (the web server in front will later redirect the old `.aspx` URLs, `docs/legacy-urls.md`).
 - Secrets and the legacy dump (production personal data, gitignored): see the first rule above.
 
 ## Stack and commands
@@ -362,6 +362,8 @@ notes. This repository ends at the image and how to run it. What any deployment 
 - **`TRUST_PROXY`** (.env; unset: none) must list whatever sits in front, or every visitor looks like the proxy: one rate limit for all of
   them, and the proxy's address in the audit lines. Never trust everybody: a direct visitor could then claim any address.
 - **Exactly one app instance** (see Decisions).
+- **The old addresses redirected** where the domain was the legacy site's: `docs/legacy-urls.md` lists where each goes
+  (the shared map links above all).
 - **The public image holds nothing secret**: each `COPY` in the `Dockerfile` names what it takes, and `.dockerignore` keeps `.env*`,
   `db/legacy/dump/` and anything else personal out of the build.
 - **Logs kept 90 days** (see Logging): the app limits its own files; the deployment limits stdout and its web server's logs.
