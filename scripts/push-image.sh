@@ -24,7 +24,8 @@
 #   scripts/push-image.sh <user>/<repo>     (after `docker login`)
 # The build gets `git archive HEAD`, not this folder, so only committed files can go in, whatever the
 # working tree holds. The commit must be on GitHub already: a published image must come with its
-# source (AGPL).
+# source (AGPL). All the tests run first (the database ones need Postgres, the browser ones Chrome):
+# nothing is built or pushed unless they pass.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,6 +38,13 @@ fi
 git fetch --quiet origin
 if [[ -z $(git branch -r --contains HEAD) ]]; then
   echo "HEAD is not on GitHub yet: push it first, so that the image's source is published." >&2
+  exit 1
+fi
+
+# The tracked files are the commit's (checked above), so this tests what is built:
+echo "Testing $(git log -1 --format='%h %s')"
+if ! { npm run typecheck && npm test && npm run test:e2e; }; then
+  echo "The tests failed: nothing was built or pushed." >&2
   exit 1
 fi
 
