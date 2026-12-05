@@ -24,11 +24,11 @@ Needs only Docker with Compose (Docker Desktop has both):
 
 ```sh
 git clone https://github.com/new-mikha/flytrace-node.git && cd flytrace-node
-docker compose up -d
+docker compose up -d --wait && echo "Flytrace is running: http://127.0.0.1:3000"
 ```
 
 The first start builds the app's image (a minute or two), then starts Postgres and the app, which creates its
-tables. Open http://127.0.0.1:3000 and register: the first account is the admin.
+tables. `--wait` returns once the app answers. Open the link and register: the first account is the admin.
 
 - `docker compose logs -f app`: the app's log. With no SMTP settings no email is sent: each one is there, with its
   links.
