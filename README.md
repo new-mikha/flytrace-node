@@ -80,7 +80,30 @@ npm run dev
 
 ### Building & starting locally, connecting to your instance of Postgres database
 
-(TODO 5)
+Needs Node.js 22 or later and a Postgres server of your own (tested with Postgres 16), with its `citext`
+extension, which the usual packages include.
+
+As the server's admin (for example `postgres`), make a user for the app that may create its database:
+
+```sh
+psql -U postgres -c "CREATE ROLE flytrace LOGIN CREATEDB PASSWORD 'choose-a-password'"
+```
+
+Copy `.env.example` to `.env` and set `DATABASE_URL` there to that user and the database to make, for example
+`postgres://flytrace:choose-a-password@127.0.0.1:5432/flytrace`. Then:
+
+```sh
+npm install
+npm run db:setup
+npm run dev
+```
+
+- `npm run db:setup` creates the database, then its tables. A user that may not create databases (no `CREATEDB`)
+  gets the line to ask the server's admin for instead (`CREATE DATABASE ... OWNER ...`); then run it again.
+- In `DATABASE_URL`, write `127.0.0.1` rather than `localhost` (on macOS a new connection to `localhost` sometimes
+  waits 5 seconds), and URL-encode a password with characters such as `@`, `:` or `/`.
+- `npm test` adds its own rows to this database: never point it at one that holds real data.
+- Emails, `git pull` and the rest: as in the section above.
 
 ## Settings that may stay unset (this could be TODO 6)
 
