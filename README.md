@@ -67,8 +67,8 @@ npm run dev                 # http://127.0.0.1:3000, restarts on every change of
 
 - No `.env` is needed: outside production the app uses that Postgres when `DATABASE_URL` is unset. To change a
   setting, copy `.env.example` to `.env` and edit it.
-- After a `git pull` that brings a new migration (in `db/migrations/`): `npm run db:migrate` adds it to the
-  tables (`db:setup` would do the same).
+- After a `git pull` that brings a new migration (in `db/migrations/`), run `npm run db:setup` again: it adds
+  what is new and leaves the rest alone.
 
 - `db` matters in `docker compose up -d db`: without it Compose also starts the app in a container, on the same
   port 3000.
@@ -108,7 +108,7 @@ The app starts with none of these, so that it is easy to try:
 - `server/src/` Fastify app: `auth/` (legacy + argon2 password verification, Postgres-backed sessions, `requireLogin` / `requireRole` guards), `routes/identity.tsx` + `routes/account.tsx` (log in with optional authenticator code, register, confirm email, forgot/reset password, My account), `mail/` (SMTP via nodemailer; logs instead when `SMTP_HOST` is empty), `routes/pages.ts` (bare pages `/groups`, `/admin`, `/403`).
 - `server/src/views/` Preact (JSX) pages and components, rendered to HTML on the server; `server/src/repo/` SQL queries; `public/` our own CSS, JS and images (served at `/assets/`). Bootstrap and Font Awesome come from `node_modules` (served at `/vendor/`).
 - `server/src/tracking/` the polling of the SPOT and inReach feeds and what the map page is sent (`wire.ts`, `mapResponses.ts`); the map page itself is `routes/map.tsx`, `views/MapPage.tsx` and `public/js/map/` (the legacy script, little changed). Run the app as one process only: the polling lives in it, so a second one would hit every feed twice.
-- `db/migrations/*.sql` schema, applied by `npm run db:setup` (which also creates a missing database) or `npm run db:migrate` (tracked in `schema_migrations`).
+- `db/migrations/*.sql` schema, applied by `npm run db:setup`, which also creates a missing database (tracked in `schema_migrations`).
 - `db/legacy/` migration from the original MSSQL database; `db/legacy/dump/` is gitignored (personal data).
 - `server/test/` vitest: unit tests for password hashing and an end-to-end auth flow against the dev DB.
 

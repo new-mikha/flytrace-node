@@ -19,7 +19,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 // The anonymous home page against the dev database: which groups are listed, in which order (needs
-// `npm run db:migrate`).
+// `npm run db:setup`).
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';

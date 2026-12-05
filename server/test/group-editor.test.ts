@@ -18,7 +18,7 @@
 //  along with Flytrace.  If not, see <http://www.gnu.org/licenses/>.
 ///////////////////////////////////////////////////////////////////////////////
 
-// The group editor against the dev database (needs `npm run db:migrate`): owner changes, read-only
+// The group editor against the dev database (needs `npm run db:setup`): owner changes, read-only
 // viewers, tracker input rules.
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
