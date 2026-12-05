@@ -32,15 +32,20 @@ services:
       DATABASE_URL: postgres://flytrace:flytrace@db:5432/flytrace_dev
       # The login cookie of production mode goes over HTTPS only; this is plain http://.
       COOKIE_SECURE: "false"
+      # Readable lines in `docker compose logs`, and daily log files in the applogs volume:
+      LOG_FORMAT: readable
+      LOG_DIR: logs
     ports:
       - "127.0.0.1:3000:3000"
-    # Healthy once the app answers, so that `docker compose up -d --wait` returns when it can be used.
-    # The image has no curl: Node's fetch asks.
+    # Healthy once the app's port takes connections (it opens after the migrations and the start), so
+    # that `docker compose up -d --wait` returns when the site can be used. Only a connection, not a
+    # page: a request would be a log line each time. Every second while it starts, then every 30.
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-      interval: 2s
+      test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
       timeout: 5s
-      retries: 30
     volumes:
       - appdata:/app/data   # the session secret the app makes
       - applogs:/app/logs   # log files, with LOG_DIR=logs

@@ -50,8 +50,10 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   container (production mode, `127.0.0.1:3000`, so it clashes with `npm run dev`): the image's start command runs `dist/db/setup.js`
   first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
   dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
-  (`ports: !override` to replace the port). The app service has a health check (Node's `fetch` of `/login`, the image has no curl), so
-  `docker compose up -d --wait` returns once the site answers; the README's quick start prints the link after it. Each `COPY` in the `Dockerfile` names
+  (`ports: !override` to replace the port). The app service has a health check that only opens a connection to its port (Node's
+  `net`, the image has no curl; a page request would add a log line each time; every second while starting, then every 30 s), so
+  `docker compose up -d --wait` returns once the site answers; the README's quick start prints the link after it. Compose also sets
+  `LOG_FORMAT=readable` (readable `docker compose logs`) and `LOG_DIR=logs` (daily files in the `applogs` volume). Each `COPY` in the `Dockerfile` names
   what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
 - `npm run db:setup` (`db/setup.ts`), the one database command (owner's choice, 5 Dec 2026: no separate `db:migrate`): creates the
@@ -137,7 +139,7 @@ simulated client its own `remoteAddress`.
   Emails sent are logged by `MailService`. Page request lines (`GET /path 200 12ms [user]`) are logged
   automatically and skip `/assets/` and `/vendor/`.
 - Never log secrets: passwords, codes, recovery codes, tokens, session ids, query strings, typed login names
-  (people paste passwords there). Mask emails with `maskEmail` (the alerts' lines excepted). Production stdout is JSON; development stdout and the log files are readable (pino-pretty, a runtime dependency for the files).
+  (people paste passwords there). Mask emails with `maskEmail` (the alerts' lines excepted). Stdout is JSON in production and readable elsewhere, unless `LOG_FORMAT` (`json` or `readable`) says otherwise (the compose file sets `readable`; readable production lines carry the date); the log files are always readable (pino-pretty, a runtime dependency).
 - Log times are in the host's time zone, or in `LOG_TIMEZONE` (.env, e.g. `Europe/Berlin`), which sets `TZ` at startup
   (`index.ts`). Production lines carry ISO times with the offset. Times on pages (`views/format.ts`, `formatTimestamp`) use the same zone, show a readable name for it (`UTC`, `AEDT`, `CET`; `Intl` knows an abbreviation only in some locales, so `zoneName` tries several, and a zone with none keeps `GMT+8`) and add the year when it is not the current one.
 - Logs are kept for 90 days (owner's decision, 7 Nov 2026), and no longer: the privacy policy will promise it, and they hold user names, feed ids and, for failed logins, IP addresses. The app's own files keep to it by themselves; stdout (journald, Docker's log driver) and nginx's logs must be limited by the deployment.
