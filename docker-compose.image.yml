@@ -1,0 +1,54 @@
+# The published image, with no source needed: this file alone runs the site on http://127.0.0.1:3000,
+#   curl -fsSL https://raw.githubusercontent.com/new-mikha/flytrace-node/main/docker-compose.image.yml | docker compose -f - up -d --wait
+# Its project is named `flytrace`, so `docker compose -p flytrace logs app` or `... down` work from any
+# folder. The `db` service is the one of docker-compose.yml, without its container name and published
+# port (so both can run at once); compose-files.test.ts keeps them alike.
+name: flytrace
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: flytrace
+      POSTGRES_PASSWORD: flytrace
+      POSTGRES_DB: flytrace_dev
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "flytrace", "-d", "flytrace_dev"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: mikha/flytrace:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://flytrace:flytrace@db:5432/flytrace_dev
+      # The login cookie of production mode goes over HTTPS only; this is plain http://.
+      COOKIE_SECURE: "false"
+      # Readable lines in `docker compose logs`, and daily log files in the applogs volume:
+      LOG_FORMAT: readable
+      LOG_DIR: logs
+    ports:
+      - "127.0.0.1:3000:3000"
+    # Healthy once the app's port takes connections, so that `up --wait` returns when the site can be
+    # used (see docker-compose.yml).
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 5s
+      timeout: 5s
+    volumes:
+      - appdata:/app/data   # the session secret the app makes
+      - applogs:/app/logs   # log files
+
+volumes:
+  pgdata:
+  appdata:
+  applogs:

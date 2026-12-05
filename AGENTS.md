@@ -53,7 +53,11 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   (`ports: !override` to replace the port). The app service has a health check that only opens a connection to its port (Node's
   `net`, the image has no curl; a page request would add a log line each time; every second while starting, then every 5 s; the production compose file, in the private hosting repo, has its own), so
   `docker compose up -d --wait` returns once the site answers; the README's quick start prints the link after it. Compose also sets
-  `LOG_FORMAT=readable` (readable `docker compose logs`) and `LOG_DIR=logs` (daily files in the `applogs` volume). Each `COPY` in the `Dockerfile` names
+  `LOG_FORMAT=readable` (readable `docker compose logs`) and `LOG_DIR=logs` (daily files in the `applogs` volume).
+  `docker-compose.image.yml` runs the published image `mikha/flytrace:latest` (Docker Hub) with no source: the README's one-liner
+  pipes it from GitHub into `docker compose -f - up -d --wait`. Project name `flytrace` (in the file), no container name and no
+  published database port, so it can run next to the dev stack; its `db` service must stay the one of `docker-compose.yml` minus
+  those two (`server/test/compose-files.test.ts` compares them as text). Each `COPY` in the `Dockerfile` names
   what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
 - `npm run db:setup` (`db/setup.ts`), the one database command (owner's choice, 5 Dec 2026: no separate `db:migrate`): creates the
@@ -353,7 +357,7 @@ into the repository.
 - **Plan, not started: everything runs in containers**, the app and Postgres, from one folder on the server (`compose.yml`, `.env` with mode
   `600`, `tls/`, `pgdata/`, `logs/` for `LOG_DIR`, `backups/`; `import/` only while the legacy dump is imported, then deleted). The machine itself
   stays plain: Docker, the compose file and that folder. The image is built and tested by a GitHub Actions workflow (Postgres as a service
-  container; native ARM runner) and pushed to GitHub Container Registry as a **public** image, so **nothing secret may ever be in it**:
+  container; native ARM runner) and pushed to Docker Hub (`mikha/flytrace`; until the workflow exists, by `scripts/push-image.sh`) as a **public** image, so **nothing secret may ever be in it**:
   `.dockerignore` keeps out `.env*`, `db/legacy/dump/` and anything else personal. The server only pulls (`docker compose pull && docker compose up -d`),
   by hand, never automatically. Still exactly **one** app container. The app serves HTTPS itself (the third-party proxy in front talks to
   a self-signed certificate): it makes the key and certificate into `tls/` on first start when they are absent, and with no usable `.env` it
