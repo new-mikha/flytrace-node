@@ -39,7 +39,7 @@ the files here are the masters), and add any new place that holds secrets to thi
 - License: AGPL-3.0-or-later (`LICENSE`, `package.json`). Every new source file (`.ts`, `.tsx`, `.js`, `.css`, `.sql`, `.sh`) starts with the
   license header: copy it from any existing file (`//` comments; `#` in shell scripts, `--` in SQL, `/* */` in CSS; after a `#!` line in scripts), and keep the
   years `2011-<current year>`. `server/test/license-headers.test.ts` fails when a file lacks it.
-- Keep numeric group, event and tracker IDs unchanged (nginx will later redirect the old `.aspx` URLs).
+- Keep numeric group, event and tracker IDs unchanged (the web server in front will later redirect the old `.aspx` URLs).
 - Secrets and the legacy dump (production personal data, gitignored): see the first rule above.
 
 ## Stack and commands
@@ -71,8 +71,10 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
 - `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it (the `Dockerfile` runs it). Built,
   `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app. `scripts/push-image.sh <user>/<repo>`
-  runs `typecheck`, `npm test` and `test:e2e` (any failure: nothing is built), then builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. The Pi's
-  deployment scripts and systemd unit were removed (5 Dec 2026): production will run the image (see Hosting).
+  runs `typecheck`, `npm test` and `test:e2e` (any failure: nothing is built), then builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. Later a GitHub Actions
+  workflow will test, build and push it (Postgres as a service container; Docker Hub, its token an Actions secret: owner's choice of 5 Dec
+  2026 over GitHub's registry). The old deployment scripts and systemd unit were removed (5 Dec 2026): production runs the image (see
+  Deploying).
 
 UI: pages are server-rendered with Preact JSX (`server/src/views/*.tsx`, `preact-render-to-string`; Preact escapes
 text and attributes by default, so avoid `dangerouslySetInnerHTML` for user data), styled with Bootstrap 5 CSS and
@@ -132,7 +134,7 @@ in or post give each simulated client its own `remoteAddress`.
 - Forms sent in place, like an UpdatePanel (`public/js/swap.js`): a form with `data-swap="id id ..."` is posted with `fetch` and only the listed parts of the page are replaced by those of the answer (the server still redirects and renders the whole page, so it all works without JavaScript; refused changes come back as a page with errors, a 422, and are swapped the same way; an answer that lacks a listed part, e.g. the login, is navigated to). Keep those ids. Used by the group editor: settings (`ft-head ft-flash settings`), task / event (`ft-flash task`) and, through `window.ftSwap.send`, the tracker forms (`group-editor.js`). The new forms get their Save button disabled again (`ftGuard`). Not for forms that leave the page (delete or create a group).
 - Keep the scroll position (`public/js/keep-scroll.js`, loaded by the group editor so far; the plan is every page once it has proved itself): a posted form comes back as a fresh page, so the script stores `scrollY` in `sessionStorage` on submit and puts the next load of the same address back there (not when the address has a `#hash`; forms sent in place never reach it). The message at the top is shown again as a toast (`.ft-toast`) when it is out of sight.
 - Wrong addresses and crashes (`routes/errors.tsx`, `views/ErrorPage.tsx`): a person (`Accept` with `text/html`) gets a small card with the way home, anything else a line of JSON. Only 5xx are logged as ERROR, with the details; neither answer shows them. `swap.js` says so in place on a 5xx instead of going to the address of the form.
-- Footer (`.ft-footer`, in `Layout`, so on every page but the map): small links to the privacy policy, "Email us" (`mailto:` with `MAIL_CONTACT_ADDRESS`, which the `onSend` hook of `app.ts` puts in, since `Layout` has no config) and the source on GitHub, as in legacy (AGPL asks for the source to be on offer). The policy (`/privacy`, `routes/privacy.tsx`, `views/PrivacyPage.tsx`) is the HTML file named by `PRIVACY_PAGE_FILE` (.env), read at startup (a missing file stops the app; unset: no page and the footer has no link), because it depends on how each site is run; the owner's own text is kept outside this repository (for now `../privacy-policy.html` in the workspace, later the private hosting repo). `docs/privacy-policy.sample.html` is the generic one, written from what the code really does, not from the legacy `privacy-policy.htm` (a generated text of 2014): **a new cookie, a new outside service or a new kind of stored data must go into the sample and the owner's text, with a new date** (`privacy.test.ts` checks the sample names every cookie). There is no cookie banner because nothing needs one: the cookies are the site's own and functional, and Google Maps set none in a clean browser (checked on 6 Nov 2026). "Email us" and the emails' "write to" line use `MAIL_CONTACT_ADDRESS` (.env, no default; unset, they are left out, and with `SMTP_HOST` it is required). Analytics must stay cookieless (owner's choice, 7 Nov 2026; not built yet), or a banner is needed, on the map page too. nginx should later send the old `privacy-policy.htm` to `/privacy`.
+- Footer (`.ft-footer`, in `Layout`, so on every page but the map): small links to the privacy policy, "Email us" (`mailto:` with `MAIL_CONTACT_ADDRESS`, which the `onSend` hook of `app.ts` puts in, since `Layout` has no config) and the source on GitHub, as in legacy (AGPL asks for the source to be on offer). The policy (`/privacy`, `routes/privacy.tsx`, `views/PrivacyPage.tsx`) is the HTML file named by `PRIVACY_PAGE_FILE` (.env), read at startup (a missing file stops the app; unset: no page and the footer has no link), because it depends on how each site is run; the owner's own text is kept outside this repository (for now `../privacy-policy.html` in the workspace, later the private hosting repo). `docs/privacy-policy.sample.html` is the generic one, written from what the code really does, not from the legacy `privacy-policy.htm` (a generated text of 2014): **a new cookie, a new outside service or a new kind of stored data must go into the sample and the owner's text, with a new date** (`privacy.test.ts` checks the sample names every cookie). There is no cookie banner because nothing needs one: the cookies are the site's own and functional, and Google Maps set none in a clean browser (checked on 6 Nov 2026). "Email us" and the emails' "write to" line use `MAIL_CONTACT_ADDRESS` (.env, no default; unset, they are left out, and with `SMTP_HOST` it is required). Analytics must stay cookieless (owner's choice, 7 Nov 2026; not built yet), or a banner is needed, on the map page too. The web server in front should later send the old `privacy-policy.htm` to `/privacy`.
 - Page changes cross-fade through CSS view transitions (`@view-transition`, duration in `flytrace.css`).
 - Check layout changes at phone (about 380 px), tablet and desktop widths, and clean up any temporary test page.
 
@@ -147,7 +149,7 @@ in or post give each simulated client its own `remoteAddress`.
   (people paste passwords there). Mask emails with `maskEmail` (the alerts' lines excepted). Stdout is JSON in production and readable elsewhere, unless `LOG_FORMAT` (`json` or `readable`) says otherwise (the compose file sets `readable`; readable production lines carry the date); the log files are always readable (pino-pretty, a runtime dependency).
 - Log times are in the host's time zone, or in `LOG_TIMEZONE` (.env, e.g. `Europe/Berlin`), which sets `TZ` at startup
   (`index.ts`). Production lines carry ISO times with the offset. Times on pages (`views/format.ts`, `formatTimestamp`) use the same zone, show a readable name for it (`UTC`, `AEDT`, `CET`; `Intl` knows an abbreviation only in some locales, so `zoneName` tries several, and a zone with none keeps `GMT+8`) and add the year when it is not the current one.
-- Logs are kept for 90 days (owner's decision, 7 Nov 2026), and no longer: the privacy policy will promise it, and they hold user names, feed ids and, for failed logins, IP addresses. The app's own files keep to it by themselves; stdout (journald, Docker's log driver) and nginx's logs must be limited by the deployment.
+- Logs are kept for 90 days (owner's decision, 7 Nov 2026), and no longer: the privacy policy will promise it, and they hold user names, feed ids and, for failed logins, IP addresses. The app's own files keep to it by themselves; stdout and the web server's logs must be limited by the deployment.
 - Log files (`server/src/logging.ts`, only when `LOG_DIR` is set in .env, never in tests): next to stdout, one readable line each (`[2026-11-14 09:05:07.042 +1100] WARN: message {other fields as JSON}`, an error's stack below it; `formatFileLine`) in `info.<date>.log` (every line), `warn.<date>.log` (WARN and up) and `error.<date>.log` (ERROR and up), the date in the log time zone. A file is opened only when its first line of the day comes, so a quiet day leaves no empty file, and a file of the same day left by an earlier run is renamed then to the next free `.<n>.log` (`.1` the oldest; `dailyFile`, `moveAside`; `pino-roll` was tried and dropped: it made empty files and its limit counted files, keeping a day or two too many). Files older than 90 days (today included) are deleted by the date in their names, at startup and a minute after each midnight. A crash before the logger is up, or an unhandled one, goes to stderr only. `email-logger.<date>.log` holds the alerts alone (see below). Any log file added later follows the same limit.
 - ERROR is for a person to look at in the log; emails come from the alerts below, not from log levels. As many WARNs as good logging needs, then at most one ERROR about them, never one per failure. Failures outside our control (a feed down, one bad email address) are WARNs. `Pipeline` shows the pattern: the first poll that throws is an ERROR, the rest of that run WARNs.
 - Alerts (`server/src/alerts/emailLogger.ts`, `app.alerts`, decided 14 Nov 2026): emails to `ALERT_EMAILS` (.env, comma-separated; empty, or no SMTP: only logged), apart from the log levels. `sendNow(subject, message)` emails at once, at most 10 in any 24 hours, the rest go to `throttle('send-now', ...)`. `throttle(type, message)` emails a summary (the count, the first message quoted) at the end of each window that had messages: 1 minute after the first, then 10 minutes, an hour, and a day each time after, whether a window had messages or not; after 6 hours without a message of the type, what is pending goes out and the type is forgotten (the next starts at 1 minute again). All in memory; at shutdown the pending summaries go out in one email, given 5 seconds. Every call is also a WARN with an `alert` field and a line in `email-logger.<date>.log` (when `LOG_DIR` is set). Messages are as is everywhere, addresses in full (owner's choice, 14 Nov 2026: the only log lines with full addresses, so `audit.test.ts` skips them), but never a password nor the text of an email to somebody (its links are secrets). The alert emails go to the mailer itself, never through `MailService` (each of its emails calls `sendNow`, so that would loop), and their own failures are WARNs only. Calls: `sendNow` for every email `MailService` sends (the registration's confirmation as "New account: <name>", one alert for both); `throttle` for `smtp-failed`, `server-error` (5xx, `routes/errors.tsx`: method, path without the query, stack) and the polls, one type per source and HTTP status or failure kind (`poll:SPOT:429`, `poll:Garmin inReach:timeout`, `poll:<source>:threw`; not `bad-feed-id` nor `no-data`, where the service answered), with the tracker key and all the headers. A type is a fixed name: anything that changes goes in the message.
@@ -174,7 +176,7 @@ in or post give each simulated client its own `remoteAddress`.
   response, so removals self-correct. Do not confuse it with the separate `Ver` field (the service's own API version,
   which makes the map page reload after a deploy). See `docs/legacy-coordinates-api.md` for how the legacy one worked.
   If bandwidth ever does matter, the fallback is **not** to revive seeds: a full response is viewer-independent
-  (every gating decision reads the group's own settings), so (1) an nginx micro-cache keyed on the group id, with a
+  (every gating decision reads the group's own settings), so (1) a micro-cache in the web server in front, keyed on the group id, with a
   TTL of a few seconds, is invisible because ages render in whole minutes, (2) the payload can be serialized once per
   group and reused for every viewer, and (3) a weak `ETag` over the group's data state plus `If-None-Match` gives the
   `"NIL"` case back as a 304 — handle that 304 explicitly (`cache: 'no-store'` and a stored tag), because a browser
@@ -203,13 +205,13 @@ in or post give each simulated client its own `remoteAddress`.
   after failures, as in legacy (decided 4 Nov 2026, with the rest of the legacy timing rules: see "Tracker sources and
   polling"). See `docs/legacy-coordinates-api.md` §7.0.
 - **Exactly one app process: tracker polling runs inside the web process, and the app is never run as more than one
-  instance.** No Node clustering, no second instance behind nginx, no `pm2 -i`. Two instances would each keep their
+  instance.** No Node clustering, no second instance behind a proxy, no `pm2 -i`. Two instances would each keep their
   own snapshots and each poll the same feeds, doubling traffic to SPOT and Garmin (which have rate limits we do not
   understand) and giving viewers different answers depending on which process they reach. The poller lives in the web
   process on purpose: snapshots are in memory (see above), and both endpoints reading the same snapshot object is what
   keeps them reconciled, so a separate poller process would need the snapshots serialized across a boundary — the
   storage layer we removed, in another form. Only a genuine need to scale out horizontally justifies splitting the
-  poller off, and that is the moment to design the sharing, not before; on the Pi it does not arise. Nothing in the
+  poller off, and that is the moment to design the sharing, not before; on one small server it does not arise. Nothing in the
   code enforces this beyond the port: a second process on the same port dies at `listen`, before polling starts, and
   that is enough (a Postgres advisory lock was built and removed on 5 Nov 2026 as not worth the code). A second process
   on another port does poll, so keep test servers short.
@@ -350,52 +352,21 @@ wait on feeds.
   `Combinations.xml` and `InReach/*.kml`), the only feed-level samples that exist: `legacy-xml-samples/` holds responses from *our* endpoints, not
   from theirs. They are slimmed and anonymised, with positions and timestamps real so the tests stay meaningful. Do the same to any new one.
 
-## Hosting (decided 19 Nov 2026; the server exists, the app is not on it yet)
+## Deploying
 
-Production is moving from the home Raspberry Pi to Oracle Cloud Infrastructure (Always Free), region Germany Central (Frankfurt), one
-`VM.Standard.A1.Flex` machine (Ampere, arm64, 2 OCPU / 12 GB, 100 GB boot volume), Ubuntu 26.04 Minimal aarch64, Docker from Docker's own apt
-repository, in a VCN made by Oracle's wizard (public subnet, internet gateway). The public IP is a **reserved** one. Its address does not go
-into the repository.
+Where and how the site is hosted (machine, network, proxy, backups) is kept outside this repository, in the owner's private hosting
+notes. This repository ends at the image and how to run it. What any deployment must give the app:
 
-- **Plan, not started: everything runs in containers**, from one folder on the server: Postgres, the app and **Caddy** in front of it
-  (owner's choice). That folder's files live in a **private hosting repository**, not here: its compose file, the `Caddyfile`, the owner's
-  privacy text and the notes of the Oracle set-up (`oracle-cloud.md`, in the workspace folder for now). This repository ends at the image and
-  how to run it (README, `docker-compose.yml`, `docker-compose.image.yml`). On the server: `compose.yml`, `.env` with mode `600`,
-  `pgdata/`, `logs/` for `LOG_DIR`, `backups/`; `import/` only while the legacy dump is imported, then deleted. The machine itself stays
-  plain: Docker, the compose file and that folder.
-- **The image** comes from Docker Hub (`mikha/flytrace`), never built on the server. It is built and tested by a GitHub Actions workflow
-  (Postgres as a service container; native ARM runner), which logs in with a Docker Hub access token kept as an Actions secret (owner's
-  choice of 5 Dec 2026 over GitHub's registry); until the workflow exists, by `scripts/push-image.sh`, which runs every test first. The
-  image is **public**, so **nothing secret may ever be in it**: each `COPY` names what it takes, and `.dockerignore` keeps `.env*`,
-  `db/legacy/dump/` and anything else personal out of the build. The server only pulls (`docker compose pull && docker compose up -d`), by
-  hand, never automatically; production should pin a tag (the commit's) rather than `latest`. Still exactly **one** app container.
-- **HTTPS:** the app speaks plain HTTP inside the compose network and publishes no port. Caddy listens on 443 with a self-signed certificate
-  it makes itself (`tls internal`), which is what the third-party proxy in front talks to (no Let's Encrypt, no port 80), and passes the
-  requests to the app with `X-Forwarded-Proto: https`, so the Secure session cookie works. Caddy may also serve a plain page while the app is
-  down (not decided). Fastify trusts only the proxies listed in `TRUST_PROXY` (.env; unset: none): it must list Caddy, and the chain must let
-  the visitor's address through (Caddy trusting the third-party proxy's `X-Forwarded-For`, or both listed), since the rate limiter and the
-  audit lines need the visitor's address, not a proxy's. To settle when the private compose is written.
-- **Postgres:** compose gets `POSTGRES_PASSWORD` from the same `.env` (`${POSTGRES_PASSWORD:?...}`, made with `openssl rand -hex 24`; it
-  counts only when Postgres first creates its data), the app's `DATABASE_URL` has the host `db`, and no database port is published.
-  `restart: unless-stopped` on every service.
-- **Network:** only TCP 443 is open (Oracle's security list, and the machine's own iptables: Oracle's Ubuntu images reject everything else, so a
-  rule is inserted above the final REJECT and saved with `netfilter-persistent`), plus 22 for SSH. No port 80. The proxy's address may be put
-  into the 443 rule once it is known.
-- **SSH is not restricted to an address** (owner's decision, 19 Nov 2026: the owner connects from anywhere). So it must stay key-only (Oracle's
-  default) with a passphrase-protected key (`ssh-keygen -a 100`); do not propose an IP allow-list.
-- **Requirements for the hosting** (a machine that does not meet them is not ready for production):
-  - **Automatic security updates** on: `unattended-upgrades` enabled (the package's defaults install security updates only); if a kernel update
-    needs a reboot it is done by hand, and the containers must come back by themselves (Docker enabled at boot, restart policies).
-  - **Backups:** regular `pg_dump` into `backups/`, **encrypted** (for example with `age`) before a copy leaves the machine, with at least one
-    copy off it. The dumps hold emails and password hashes. A restore is tried before the first real use. The privacy policy already speaks of
-    "copies in backups until those backups are replaced": keep that true.
-  - **Logs limited to 90 days** (see Logging): the app's own files do it themselves; Docker's `json-file` driver is capped by size only
-    (`/etc/docker/daemon.json`: `max-size` 10m, `max-file` 5), which is what the machine has.
-  - `.env` readable by its owner only; no secret in the image, in git, or in a log.
-  - The disk is encrypted at rest by Oracle (keys held by Oracle) and in transit; this is not protection against Oracle itself, and the privacy
-    policy must not claim it is.
-- **The third-party proxy sees all traffic in plain text**, passwords at login included, and keeps its own logs. The privacy policy says so; keep
-  it saying so while it is true.
+- **HTTPS in front.** The app speaks plain HTTP on `PORT`. Anything public needs HTTPS in front of it that sends `X-Forwarded-Proto`,
+  or the Secure session cookie is never sent back (`COOKIE_SECURE=false` is for trying it out only).
+- **`TRUST_PROXY`** (.env; unset: none) must list whatever sits in front, or every visitor looks like the proxy: one rate limit for all of
+  them, and the proxy's address in the audit lines. Never trust everybody: a direct visitor could then claim any address.
+- **Exactly one app instance** (see Decisions).
+- **The public image holds nothing secret**: each `COPY` in the `Dockerfile` names what it takes, and `.dockerignore` keeps `.env*`,
+  `db/legacy/dump/` and anything else personal out of the build.
+- **Logs kept 90 days** (see Logging): the app limits its own files; the deployment limits stdout and its web server's logs.
+- **The privacy policy matches the deployment** (where the server is, the proxy in front, backups): the owner's text is kept outside the
+  repository (see the footer notes).
 
 ## Planned (not started)
 
@@ -405,7 +376,7 @@ into the repository.
   one minified CSS file and one JS file instead of the separate Bootstrap, Font Awesome and our own files; a Font
   Awesome subset with only the icons we use; versioned file names (`app.<hash>.css`) read from a manifest by `Layout`
   in production only, so that `/assets/` can be cached for a year. Dev keeps serving the separate files from
-  `node_modules`. Compression (gzip or brotli) and the cache headers go in nginx or `@fastify/static`. Do not start
+  `node_modules`. Compression (gzip or brotli) and the cache headers go in the web server in front or `@fastify/static`. Do not start
   this unless asked.
 
 - Odd feeds: legacy's `WeirdThingsReporter` (WARN once per id, then INFO for 7 days, kept in a file) is the model if the warnings of `FeedResult` get too many.
