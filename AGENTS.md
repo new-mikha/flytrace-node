@@ -357,7 +357,7 @@ into the repository.
 - **Plan, not started: everything runs in containers**, the app and Postgres, from one folder on the server (`compose.yml`, `.env` with mode
   `600`, `tls/`, `pgdata/`, `logs/` for `LOG_DIR`, `backups/`; `import/` only while the legacy dump is imported, then deleted). The machine itself
   stays plain: Docker, the compose file and that folder. The image is built and tested by a GitHub Actions workflow (Postgres as a service
-  container; native ARM runner) and pushed to Docker Hub (`mikha/flytrace`; until the workflow exists, by `scripts/push-image.sh`) as a **public** image, so **nothing secret may ever be in it**:
+  container; native ARM runner) and pushed to Docker Hub (`mikha/flytrace`; the workflow logs in with a Docker Hub access token kept as an Actions secret, owner's choice of 5 Dec 2026 over GitHub's registry; until the workflow exists, by `scripts/push-image.sh`) as a **public** image, so **nothing secret may ever be in it**:
   `.dockerignore` keeps out `.env*`, `db/legacy/dump/` and anything else personal. The server only pulls (`docker compose pull && docker compose up -d`),
   by hand, never automatically. Still exactly **one** app container. The app serves HTTPS itself (the third-party proxy in front talks to
   a self-signed certificate): it makes the key and certificate into `tls/` on first start when they are absent, and with no usable `.env` it
