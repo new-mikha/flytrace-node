@@ -2,8 +2,9 @@
 
 The legacy site lived under `/tracker/` (ASP.NET on IIS), on three host names that all served it: `flytrace.com`,
 `www.flytrace.com` and `spot.flytrace.com` (checked on 5 Dec 2026; plain `http://` went to `https://www.`). The
-root `/` of those hosts was a separate landing page, which linked to the tracker through `spot.flytrace.com`; the new
-site's home page takes its place, so it needs no redirect. The tracker's links are out in the world:
+root `/` of those hosts is an umbrella page that is not part of this app and is not served by it: only the
+addresses under `/tracker/` are this site's (the umbrella page itself links to it through `spot.flytrace.com`). The
+new addresses below are relative to wherever the new site is served. The tracker's links are out in the world:
 above all the map links that group owners have shared, in messages, forum posts and bookmarks. When the domain
 points at the new site, the web server in front must redirect them; this page says where to, not how (that is the
 deployment's business). The app itself serves only the new addresses.
