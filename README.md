@@ -91,10 +91,16 @@ npm run dev
   what is new and leaves the rest alone.
 - `db` matters in `docker compose up -d db`: without it Compose also starts the app in a container, on the same
   port 3000.
-- `npm test` runs the tests against this database (they add their own rows; the app itself need not be running);
-  `npm run test:e2e` the browser tests (needs Google Chrome); `npm run typecheck`; `npm run format` before a commit.
-- To start again with an empty database: `docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`, then `npm run db:setup`.
-  `npm run db:import-legacy` fills an empty database from a dump of the old site, see `db/legacy/README.md`.
+
+Other npm scripts:
+
+- `npm test`: the tests. They need the database running (the one of `DATABASE_URL`), but not the app. They use
+  that database itself, not a temporary one: each test adds its own rows, with names made for the run, and deletes
+  them at the end (a run stopped half way may leave some behind). So never point them at a database with real data.
+- `npm run test:e2e`: the browser tests. They start an app of their own on a free port, use the same database, and
+  need Google Chrome.
+- `npm run typecheck`, and `npm run format` before a commit. No database needed.
+- `npm run db:import-legacy`: fills an empty database from a dump of the old site, see `db/legacy/README.md`.
 
 ### Building & starting locally, connecting to your instance of Postgres database
 
@@ -120,8 +126,8 @@ npm run dev
   gets the line to ask the server's admin for instead (`CREATE DATABASE ... OWNER ...`); then run it again.
 - In `DATABASE_URL`, write `127.0.0.1` rather than `localhost` (on macOS a new connection to `localhost` sometimes
   waits 5 seconds), and URL-encode a password with characters such as `@`, `:` or `/`.
-- `npm test` adds its own rows to this database: never point it at one that holds real data.
-- Emails, `git pull` and the rest: as in the section above.
+- Emails, `git pull` and the npm scripts: as in the section above. The tests run on this database too, so never
+  point `DATABASE_URL` at one that holds real data while running them.
 
 ## Settings that may stay unset
 
