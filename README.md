@@ -92,15 +92,25 @@ npm run dev
 - `db` matters in `docker compose up -d db`: without it Compose also starts the app in a container, on the same
   port 3000.
 
-Other npm scripts:
+The npm scripts, all of those in `package.json`:
 
-- `npm test`: the tests. They need the database running (the one of `DATABASE_URL`), but not the app. They use
-  that database itself, not a temporary one: each test adds its own rows, with names made for the run, and deletes
-  them at the end (a run stopped half way may leave some behind). So never point them at a database with real data.
+- `npm run dev`: the app on http://127.0.0.1:3000 (`PORT` to change it), restarted on every change to its code.
+- `npm run db:setup`: creates the database of `DATABASE_URL` if it is missing, then the tables not made yet. Needs
+  the Postgres server running, like every script below that uses the database.
+- `npm test`: the tests. They need the database, but not the app. They use that database itself, not a temporary
+  one: each test adds its own rows, with names made for the run, and deletes them at the end (a run stopped half
+  way may leave some behind). So never point them at a database with real data.
 - `npm run test:e2e`: the browser tests. They start an app of their own on a free port, use the same database, and
   need Google Chrome.
-- `npm run typecheck`, and `npm run format` before a commit. No database needed.
-- `npm run db:import-legacy`: fills an empty database from a dump of the old site, see `db/legacy/README.md`.
+- `npm run typecheck`: the TypeScript checks alone, nothing is written.
+- `npm run format`: lays out the code (ESLint's fixes, then Prettier), before a commit; `npm run format:check` only
+  reports.
+- `npm run build`: compiles into `dist/`, with the migrations and the import's SQL; `npm start` then runs the built
+  app (as the Docker image does, after `node dist/db/setup.js`).
+- `npm run db:import-legacy -- <dump folder>`: fills an empty database from a dump of the old site, see
+  `db/legacy/README.md`.
+- `npm run user:create -- <username> <password> [role]`: makes an account by hand, such as a second admin
+  (`Admins`); the first account registered on the site is the admin already.
 
 ### Building & starting locally, connecting to your instance of Postgres database
 
