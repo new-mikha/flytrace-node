@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { sessionSecret } from '../src/auth/sessionSecret.ts';
-import { DEV_DATABASE_URL, loadConfig } from '../src/config.ts';
+import { DEV_DATABASE_URL, legacyExcludedUsers, loadConfig } from '../src/config.ts';
 
 const BASE = { DATABASE_URL: 'postgres://x@127.0.0.1/x_dev' };
 
@@ -77,6 +77,16 @@ describe('DATABASE_URL', () => {
 
   it('is required in production', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL is required/);
+  });
+});
+
+describe('LEGACY_EXCLUDE_USERS', () => {
+  it('skips the known duplicate email when unset, so the import needs no .env', () => {
+    expect(legacyExcludedUsers(loadConfig(BASE))).toEqual(['zawad20']);
+    expect(legacyExcludedUsers(loadConfig({ ...BASE, LEGACY_EXCLUDE_USERS: 'a, b' }))).toEqual([
+      'a',
+      'b',
+    ]);
   });
 });
 

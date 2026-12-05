@@ -69,8 +69,9 @@ const schema = z.object({
   // stdout: `json` lines (for log tools) or `readable` ones. Unset: json in production, readable
   // otherwise. The log files are readable either way.
   LOG_FORMAT: optional(z.enum(['json', 'readable'])),
-  // Comma-separated usernames to skip when importing the legacy dump.
-  LEGACY_EXCLUDE_USERS: z.string().default(''),
+  // Comma-separated usernames to skip when importing the legacy dump. The default is the one known
+  // duplicate email (db/legacy/README.md), so the import works with no .env, as in a container.
+  LEGACY_EXCLUDE_USERS: z.string().default('zawad20'),
 
   // Whether the session cookie is marked Secure (sent over HTTPS only). Default: yes in production,
   // no otherwise. The session library does not send a Secure cookie at all over plain HTTP, so set
