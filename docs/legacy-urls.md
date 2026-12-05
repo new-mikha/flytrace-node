@@ -1,6 +1,9 @@
 # Old addresses and where they go
 
-The legacy site lived under `https://www.flytrace.com/tracker/` (ASP.NET on IIS). Its links are out in the world:
+The legacy site lived under `/tracker/` (ASP.NET on IIS), on three host names that all served it: `flytrace.com`,
+`www.flytrace.com` and `spot.flytrace.com` (checked on 5 Dec 2026; plain `http://` went to `https://www.`). The
+root `/` of those hosts was a separate landing page, which linked to the tracker through `spot.flytrace.com`; the new
+site's home page takes its place, so it needs no redirect. The tracker's links are out in the world:
 above all the map links that group owners have shared, in messages, forum posts and bookmarks. When the domain
 points at the new site, the web server in front must redirect them; this page says where to, not how (that is the
 deployment's business). The app itself serves only the new addresses.
@@ -9,7 +12,8 @@ Group, event and tracker ids were kept by the import, so an old id is the new id
 
 ## Matching
 
-- **Paths and parameter names in any case.** IIS and ASP.NET ignored case: `/Tracker/Map.aspx?Group=5` worked as
+- **On all three host names**, wherever they point at the new site.
+- **Paths and parameter names in any case**, with or without the trailing slash (`/Tracker` worked too). IIS and ASP.NET ignored case: `/Tracker/Map.aspx?Group=5` worked as
   well as `/tracker/map.aspx?group=5`, and both forms are in circulation.
 - **Permanent redirects** (301) for the pages below, so bookmarks and search engines move over.
 - **Keep the other query parameters** on the map: the map script still reads `defcoordformat` and `useautoupdate`.
