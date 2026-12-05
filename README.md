@@ -97,11 +97,12 @@ The npm scripts, all of those in `package.json`:
 - `npm run dev`: the app on http://127.0.0.1:3000 (`PORT` to change it), restarted on every change to its code.
 - `npm run db:setup`: creates the database of `DATABASE_URL` if it is missing, then the tables not made yet. Needs
   the Postgres server running, like every script below that uses the database.
-- `npm test`: the tests. They need the database, but not the app. They use that database itself, not a temporary
-  one: each test adds its own rows, with names made for the run, and deletes them at the end (a run stopped half
-  way may leave some behind). So never point them at a database with real data.
-- `npm run test:e2e`: the browser tests. They start an app of their own on a free port, use the same database, and
-  need Google Chrome.
+- `npm test`: the tests. They need the Postgres server of `DATABASE_URL` running, but not the app. They do not
+  touch the database there: each run makes a database of its own on that server (`flytrace_dev_test_<random>`),
+  with the tables, and drops it at the end. A run that is killed half way leaves its database behind; drop it with
+  `dropdb` (`docker exec flytrace-pg dropdb -U flytrace <name>` for the Docker one).
+- `npm run test:e2e`: the browser tests. They start an app of their own on a free port, get a database of their
+  own like `npm test`, and need Google Chrome.
 - `npm run typecheck`: the TypeScript checks alone, nothing is written.
 - `npm run format`: lays out the code (ESLint's fixes, then Prettier), before a commit; `npm run format:check` only
   reports.
@@ -136,8 +137,8 @@ npm run dev
   it prints the line to ask the server's admin for instead (`CREATE DATABASE ... OWNER ...`); then run it again.
 - In `DATABASE_URL`, write `127.0.0.1` rather than `localhost` (on macOS a new connection to `localhost` sometimes
   waits 5 seconds), and URL-encode a password with characters such as `@`, `:` or `/`.
-- Emails, `git pull` and the npm scripts: as in the section above. The tests run on this database too, so never
-  point `DATABASE_URL` at one that holds real data while running them.
+- Emails, `git pull` and the npm scripts: as in the section above. The tests' own databases are made on this
+  server, which is why the user needs `CREATEDB` even when the app's database is made by the admin.
 
 ## Settings that may stay unset
 
@@ -168,7 +169,7 @@ The app starts with none of these, so that it is easy to try:
 - `server/src/tracking/` the polling of the SPOT and inReach feeds and what the map page is sent (`wire.ts`, `mapResponses.ts`); the map page itself is `routes/map.tsx`, `views/MapPage.tsx` and `public/js/map/` (the legacy script, little changed). Run the app as one process only: the polling lives in it, so a second one would hit every feed twice.
 - `db/migrations/*.sql` schema, applied by `npm run db:setup`, which also creates a missing database (tracked in `schema_migrations`).
 - `db/legacy/` migration from the original MSSQL database; `db/legacy/dump/` is gitignored (personal data).
-- `server/test/` vitest tests, many of them against the dev database (`npm test`); `server/e2e/` browser tests (`npm run test:e2e`).
+- `server/test/` vitest tests, many of them on a database of the run's own (`npm test`, `server/test/test-database.ts`); `server/e2e/` browser tests (`npm run test:e2e`).
 
 ## Logs
 

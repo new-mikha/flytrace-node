@@ -27,6 +27,7 @@ export default defineConfig({
     // ones the tests count (a test that wants them sets them in its config), and an .env with SMTP
     // but no contact address (which the app refuses) still runs the tests:
     env: { NODE_ENV: 'test', ALERT_EMAILS: '', MAIL_CONTACT_ADDRESS: 'contact@example.com' },
-    fileParallelism: false, // tests share one dev database
+    globalSetup: ['server/test/test-database.ts'], // a database of the run's own, dropped at the end
+    fileParallelism: false, // the files share that database
   },
 });

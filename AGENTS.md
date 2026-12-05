@@ -87,8 +87,11 @@ editing it, tell the owner how to rebuild the dev DB: `docker exec flytrace-pg d
 
 `DATABASE_URL` points at `127.0.0.1`, not `localhost`: on the owner's Mac, opening a new connection to `localhost` stalled for exactly 5 seconds about once in 30 runs of the tests, in the name lookup (caught on 6 Nov 2026 with a tracer in the test process; 72 clean runs with the address). A test that fails with "timed out in 5000ms" on a machine with `localhost` there is most likely that.
 
-Tests run against the dev database and share one rate limiter per client IP, so tests that log in or post give each
-simulated client its own `remoteAddress`.
+Tests (`npm test` and `npm run test:e2e`) never touch the dev database: vitest's global setup (`server/test/test-database.ts`)
+makes a database of the run's own on the server of `DATABASE_URL` (`<dev name>_test_<random>`, migrated), points `DATABASE_URL`
+at it for the test files and drops it at the end (owner's choice, 5 Dec 2026: a killed run may leave a database, never stray rows in
+the dev one). The files of a run share that database, one after another, and one rate limiter per client IP, so tests that log
+in or post give each simulated client its own `remoteAddress`.
 
 ## Code style (enforced by tools)
 
@@ -340,7 +343,7 @@ wait on feeds.
   the abstraction holds: no `if (type === 'S')` anywhere outside `sources/`.** The pipeline sees only `rules`, `poll`
   and `FeedResult`; anything else that needs to branch on source means the interface is missing a member.
 - **Tests** (`server/test/tracking/`, shared bits in `helpers.ts`): vitest fake timers drive the pipelines, so the 20 minutes take no time; `fetch` is stubbed (`vi.stubGlobal`) and sources are swapped in the registry, so there is no real
-  network. `tracking-db.test.ts` runs the `feed_polls` SQL on the dev database, the one place the pool is real. `AbortSignal.timeout` is not faked by vitest: spy on it and return a controller's signal.
+  network. `tracking-db.test.ts` runs the `feed_polls` SQL on the run's database, the one place the pool is real. `AbortSignal.timeout` is not faked by vitest: spy on it and return a controller's signal.
 - **Every coordinates answer is noted** (`recordMapUpdate`, legacy `UpdateStatFields`, not waited for; a failure is a WARN): `page_updates_num` + 1, and `newest_coord_ts`, `newest_lat`, `newest_lon` from the newest position in the answer (turned off and hidden trackers count), which the public maps on the home page go by. An answer with no position, as after a restart, leaves them.
 - **`checkFeed`, when a tracker is added** (legacy `CheckSpotOnAdd`, `CheckInReachOnAdd`; `routes/groups.tsx`): one request, which the person waits for, and none at all for a feed any group already has (`isKnownFeed`). SPOT: refused only on a definite "no such feed"; SPOT down, or no messages yet, adds the tracker anyway. inReach: the plain feed lists the devices, so a link with no IMEI is enough when there is one device, whose IMEI is stored; with several the person is told the IMEIs, newest first. As in legacy a feed that cannot be read is refused, since the IMEI may be missing, but the words now say to try again when it was Garmin that failed. A failure of the service is a WARN with the same details as a poll. An empty answer is `bad-feed-id` for polls and checks alike (`fetchFeed`, as legacy): that is what Garmin really sends for a feed that does not exist, a 200 with nothing in it (tried on 6 Nov 2026). Not ported: retrying the link as typed when the standard address fails, nor the list of addresses tried.
 - **The parser fixtures come from legacy** (`server/test/fixtures/feeds/`: `LocationLib.Test/BasicRequest.xml`,
