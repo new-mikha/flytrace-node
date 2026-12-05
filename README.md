@@ -132,8 +132,8 @@ npm run db:setup
 npm run dev
 ```
 
-- `npm run db:setup` creates the database, then its tables. A user that may not create databases (no `CREATEDB`)
-  gets the line to ask the server's admin for instead (`CREATE DATABASE ... OWNER ...`); then run it again.
+- `npm run db:setup`: see the list of npm scripts above. For a user that may not create databases (no `CREATEDB`)
+  it prints the line to ask the server's admin for instead (`CREATE DATABASE ... OWNER ...`); then run it again.
 - In `DATABASE_URL`, write `127.0.0.1` rather than `localhost` (on macOS a new connection to `localhost` sometimes
   waits 5 seconds), and URL-encode a password with characters such as `@`, `:` or `/`.
 - Emails, `git pull` and the npm scripts: as in the section above. The tests run on this database too, so never
