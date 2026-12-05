@@ -66,6 +66,9 @@ const schema = z.object({
   // Folder for the log files (info, warn and error, a new file each day, 90 days kept), relative to
   // the project folder or absolute. Unset: stdout only.
   LOG_DIR: optional(z.string()),
+  // stdout: `json` lines (for log tools) or `readable` ones. Unset: json in production, readable
+  // otherwise. The log files are readable either way.
+  LOG_FORMAT: optional(z.enum(['json', 'readable'])),
   // Comma-separated usernames to skip when importing the legacy dump.
   LEGACY_EXCLUDE_USERS: z.string().default(''),
 

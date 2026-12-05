@@ -80,6 +80,14 @@ describe('DATABASE_URL', () => {
   });
 });
 
+describe('LOG_FORMAT', () => {
+  it('is json or readable, and may be left out', () => {
+    expect(loadConfig({ ...BASE, LOG_FORMAT: 'readable' }).LOG_FORMAT).toBe('readable');
+    expect(loadConfig({ ...BASE, LOG_FORMAT: '' }).LOG_FORMAT).toBeUndefined();
+    expect(() => loadConfig({ ...BASE, LOG_FORMAT: 'pretty' })).toThrow(/LOG_FORMAT/);
+  });
+});
+
 describe('TRUST_PROXY', () => {
   it('trusts nobody when unset', () => {
     expect(loadConfig({ ...BASE, TRUST_PROXY: '' }).TRUST_PROXY).toBeUndefined();

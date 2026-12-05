@@ -56,10 +56,20 @@ import { Tracking } from './tracking/tracking.ts';
 const FOOTER_CONTACT = '<a href="mailto:ft-contact">Email us</a>';
 const FOOTER_PRIVACY = '<a href="/privacy">Privacy policy</a>';
 
-/** Where the lines for stdout go next to the files: JSON in production, readable otherwise. */
+/** LOG_FORMAT, or by default JSON lines in production (for log tools), readable ones otherwise. */
+const jsonStdout = (config: Config) =>
+  (config.LOG_FORMAT ?? (config.NODE_ENV === 'production' ? 'json' : 'readable')) === 'json';
+
+/** Readable lines: production ones run for days, so they carry the date too. */
+const prettyOptions = (config: Config) =>
+  config.NODE_ENV === 'production'
+    ? { ...PRETTY_OPTIONS, translateTime: 'SYS:yyyy-mm-dd HH:MM:ss' }
+    : PRETTY_OPTIONS;
+
+/** Where the lines for stdout go next to the files. */
 async function stdoutStream(config: Config): Promise<DestinationStream> {
-  if (config.NODE_ENV === 'production') return pino.destination(1);
-  return pretty(PRETTY_OPTIONS);
+  if (jsonStdout(config)) return pino.destination(1);
+  return pretty(prettyOptions(config));
 }
 
 /**
@@ -81,15 +91,14 @@ export async function buildApp(
     ...(files
       ? { loggerInstance: files.logger as FastifyBaseLogger }
       : {
-          // JSON lines in production (for log tools), readable lines in development, nothing in
-          // tests.
+          // JSON lines or readable ones (LOG_FORMAT), nothing in tests.
           logger: logStream
             ? { level: 'info', stream: logStream }
             : config.NODE_ENV === 'test'
               ? false
-              : config.NODE_ENV === 'production'
+              : jsonStdout(config)
                 ? { level: 'info', timestamp: localIsoTime }
-                : { transport: { target: 'pino-pretty', options: PRETTY_OPTIONS } },
+                : { transport: { target: 'pino-pretty', options: prettyOptions(config) } },
         }),
     // Fastify's own two lines per request are replaced by the one line per page request below.
     logController: new LogController({ disableRequestLogging: true }),

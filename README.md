@@ -32,7 +32,8 @@ The first start builds the app's image (a minute or two), then starts Postgres a
 tables. `--wait` returns once the app answers. Open the link and register: the first account is the admin.
 
 - `docker compose logs -f app`: the app's log. With no SMTP settings no email is sent: each one is there, with its
-  links.
+  links. The same lines go to daily files in the `applogs` volume (`docker compose exec app ls logs`, then for example
+  `docker compose exec app tail -f logs/info.<date>.log`). Times are UTC, unless `LOG_TIMEZONE` is set.
 - `docker compose up -d --build`: after a change to the code, or a `git pull`. The tables are updated at the start.
 - `docker compose down` stops it all; the data stays in Docker volumes (`down -v` deletes them too).
 - It listens on `127.0.0.1:3000` only. Nothing is read from a `.env` (that one is for `npm run dev`): the
@@ -119,7 +120,7 @@ The app starts with none of these, so that it is easy to try:
 
 Logs are kept for 90 days, and no longer. The app writes to stdout, and with `LOG_DIR` set (.env, e.g. `logs`, relative to
 the project folder) also to daily files there: `info.<date>.log` (everything), `warn.<date>.log` (WARN and up) and
-`error.<date>.log` (ERROR and up) and `email-logger.<date>.log` (the alerts), readable lines (stdout stays JSON in production); a day with no line for a file leaves none. After a restart, a file of the same day is renamed to
+`error.<date>.log` (ERROR and up) and `email-logger.<date>.log` (the alerts), readable lines (stdout is JSON in production, unless `LOG_FORMAT=readable`); a day with no line for a file leaves none. After a restart, a file of the same day is renamed to
 `info.<date>.1.log` (`.2`, ... for later restarts) when the new run writes its first line there. The app deletes its own files after 90 days; whatever keeps stdout in production
 (journald, Docker) and the web server's logs must be limited to 90 days as well.
 
