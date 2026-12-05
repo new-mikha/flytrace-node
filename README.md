@@ -91,7 +91,7 @@ npm run dev
   what is new and leaves the rest alone.
 - `db` matters in `docker compose up -d db`: without it Compose also starts the app in a container, on the same
   port 3000.
-- `npm test` runs the tests against this database (they add their own rows, and need no server running);
+- `npm test` runs the tests against this database (they add their own rows; the app itself need not be running);
   `npm run test:e2e` the browser tests (needs Google Chrome); `npm run typecheck`; `npm run format` before a commit.
 - To start again with an empty database: `docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`, then `npm run db:setup`.
   `npm run db:import-legacy` fills an empty database from a dump of the old site, see `db/legacy/README.md`.
