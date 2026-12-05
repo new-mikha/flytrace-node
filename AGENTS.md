@@ -357,18 +357,27 @@ Production is moving from the home Raspberry Pi to Oracle Cloud Infrastructure (
 repository, in a VCN made by Oracle's wizard (public subnet, internet gateway). The public IP is a **reserved** one. Its address does not go
 into the repository.
 
-- **Plan, not started: everything runs in containers**, the app and Postgres, from one folder on the server (`compose.yml`, `.env` with mode
-  `600`, `tls/`, `pgdata/`, `logs/` for `LOG_DIR`, `backups/`; `import/` only while the legacy dump is imported, then deleted). The machine itself
-  stays plain: Docker, the compose file and that folder. The image is built and tested by a GitHub Actions workflow (Postgres as a service
-  container; native ARM runner) and pushed to Docker Hub (`mikha/flytrace`; the workflow logs in with a Docker Hub access token kept as an Actions secret, owner's choice of 5 Dec 2026 over GitHub's registry; until the workflow exists, by `scripts/push-image.sh`) as a **public** image, so **nothing secret may ever be in it**:
-  `.dockerignore` keeps out `.env*`, `db/legacy/dump/` and anything else personal. The server only pulls (`docker compose pull && docker compose up -d`),
-  by hand, never automatically. Still exactly **one** app container. The app serves HTTPS itself (the third-party proxy in front talks to
-  a self-signed certificate): it makes the key and certificate into `tls/` on first start when they are absent, and with no usable `.env` it
-  answers a generic 503 page (details in the container log only, never on the page). Compose gets `POSTGRES_PASSWORD` from the same `.env`
-  (`${POSTGRES_PASSWORD:?...}`, made with `openssl rand -hex 24`; it counts only when Postgres first creates its data), the app's `DATABASE_URL`
-  has the host `db`, and no database port is published. `restart: unless-stopped` on both services. Fastify trusts only the proxies listed in
-  `TRUST_PROXY` (.env; unset: none), so set it to the proxy's address there (rate limiter and audit lines need the visitor's address, not the
-  proxy's).
+- **Plan, not started: everything runs in containers**, from one folder on the server: Postgres, the app and **Caddy** in front of it
+  (owner's choice). That folder's files live in a **private hosting repository**, not here: its compose file, the `Caddyfile`, the owner's
+  privacy text and the notes of the Oracle set-up (`oracle-cloud.md`, in the workspace folder for now). This repository ends at the image and
+  how to run it (README, `docker-compose.yml`, `docker-compose.image.yml`). On the server: `compose.yml`, `.env` with mode `600`,
+  `pgdata/`, `logs/` for `LOG_DIR`, `backups/`; `import/` only while the legacy dump is imported, then deleted. The machine itself stays
+  plain: Docker, the compose file and that folder.
+- **The image** comes from Docker Hub (`mikha/flytrace`), never built on the server. It is built and tested by a GitHub Actions workflow
+  (Postgres as a service container; native ARM runner), which logs in with a Docker Hub access token kept as an Actions secret (owner's
+  choice of 5 Dec 2026 over GitHub's registry); until the workflow exists, by `scripts/push-image.sh`, which runs every test first. The
+  image is **public**, so **nothing secret may ever be in it**: each `COPY` names what it takes, and `.dockerignore` keeps `.env*`,
+  `db/legacy/dump/` and anything else personal out of the build. The server only pulls (`docker compose pull && docker compose up -d`), by
+  hand, never automatically; production should pin a tag (the commit's) rather than `latest`. Still exactly **one** app container.
+- **HTTPS:** the app speaks plain HTTP inside the compose network and publishes no port. Caddy listens on 443 with a self-signed certificate
+  it makes itself (`tls internal`), which is what the third-party proxy in front talks to (no Let's Encrypt, no port 80), and passes the
+  requests to the app with `X-Forwarded-Proto: https`, so the Secure session cookie works. Caddy may also serve a plain page while the app is
+  down (not decided). Fastify trusts only the proxies listed in `TRUST_PROXY` (.env; unset: none): it must list Caddy, and the chain must let
+  the visitor's address through (Caddy trusting the third-party proxy's `X-Forwarded-For`, or both listed), since the rate limiter and the
+  audit lines need the visitor's address, not a proxy's. To settle when the private compose is written.
+- **Postgres:** compose gets `POSTGRES_PASSWORD` from the same `.env` (`${POSTGRES_PASSWORD:?...}`, made with `openssl rand -hex 24`; it
+  counts only when Postgres first creates its data), the app's `DATABASE_URL` has the host `db`, and no database port is published.
+  `restart: unless-stopped` on every service.
 - **Network:** only TCP 443 is open (Oracle's security list, and the machine's own iptables: Oracle's Ubuntu images reject everything else, so a
   rule is inserted above the final REJECT and saved with `netfilter-persistent`), plus 22 for SSH. No port 80. The proxy's address may be put
   into the 443 rule once it is known.
