@@ -17,7 +17,8 @@ Moves the original Flytrace database (ASP.NET membership + app tables on MSSQL) 
 ## Run
 
 ```sh
-npm run db:reset                      # dev only: drop + create + migrate (DB name must contain "_dev")
+docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev   # only to start again from an empty database
+npm run db:setup
 npm run db:import-legacy -- db/legacy/dump/20251101_181031
 ```
 

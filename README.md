@@ -74,8 +74,8 @@ npm run dev                 # http://127.0.0.1:3000, restarts on every change of
   port 3000.
 - `npm test` runs the tests against this database (they add their own rows, and need no server running);
   `npm run test:e2e` the browser tests (needs Google Chrome); `npm run typecheck`; `npm run format` before a commit.
-- `npm run db:reset` drops the database and creates it again, empty (only for a database whose name contains
-  `_dev`). `npm run db:import-legacy` fills it from a dump of the old site, see `db/legacy/README.md`.
+- To start again with an empty database: `docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`, then `npm run db:setup`.
+  `npm run db:import-legacy` fills an empty database from a dump of the old site, see `db/legacy/README.md`.
 
 ### Building & starting locally, connecting to your instance of Postgres database
 
