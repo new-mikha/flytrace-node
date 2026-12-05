@@ -18,7 +18,7 @@
 //  along with Flytrace.  If not, see <http://www.gnu.org/licenses/>.
 ///////////////////////////////////////////////////////////////////////////////
 
-// The settings page against the dev database (needs `npm run db:migrate`).
+// The settings page against the dev database (needs `npm run db:setup`).
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';

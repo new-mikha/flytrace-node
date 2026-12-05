@@ -47,22 +47,23 @@ the files here are the masters), and add any new place that holds secrets to thi
 TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 16 in Docker (port 5433).
 
 - `docker compose up -d db`: start Postgres alone (for `npm run dev`). `docker compose up -d` also builds and starts the app in a
-  container (production mode, `127.0.0.1:3000`, so it clashes with `npm run dev`): the image's start command runs `dist/db/migrate.js`
+  container (production mode, `127.0.0.1:3000`, so it clashes with `npm run dev`): the image's start command runs `dist/db/setup.js`
   first. Its settings are fixed in `docker-compose.yml` (`COOKIE_SECURE=false` among them) with no `${...}` and no `env_file`, so the
   dev `.env` never reaches the container (owner's choice, 2 Dec 2026); changes go in a gitignored `docker-compose.override.yml`
   (`ports: !override` to replace the port). Each `COPY` in the `Dockerfile` names
-  what it takes (`server/src`, `db/migrate.ts`, the migrations, the legacy import; no tests, no `db/reset.ts`), and `.dockerignore`
+  what it takes (`server/src`, `db/setup.ts` and `db/migrate.ts`, the migrations, the legacy import; no tests, no `db/reset.ts`), and `.dockerignore`
   only keeps `.env*`, `data/`, `logs/`, the dump and bulky folders out of the build context as a second guard.
-- `npm run db:setup` (`db/setup.ts`): for a new site, creates the database of `DATABASE_URL` when it is missing (from the server's
-  `postgres` database; a user who may not create one gets the `psql` line to ask for), then applies the migrations; safe to run again.
-  `npm run db:migrate` applies new migrations only. `DATABASE_URL` defaults outside production to the compose Postgres
+- `npm run db:setup` (`db/setup.ts`), the one database command (owner's choice, 5 Dec 2026: no separate `db:migrate`): creates the
+  database of `DATABASE_URL` when it is missing (from the server's `postgres` database; a user who may not create one gets the `psql`
+  line to ask for), then applies the migrations not applied yet (`runMigrations` in `db/migrate.ts`); run it for a new site and after
+  every new migration, it leaves what is there alone. `DATABASE_URL` defaults outside production to the compose Postgres
   (`DEV_DATABASE_URL` in `config.ts`), so `npm run dev` needs no `.env`; production requires it.
 - `npm run db:reset`: dev only, drops and recreates the DB (refuses unless the name contains `_dev`), then migrates.
 - `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
 - `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it. `scripts/deploy.sh user@host` builds and
   copies `dist/`, `public/`, `package.json` and `package-lock.json` to the server (home Raspberry Pi); the server keeps its `.env`,
-  `node_modules` and database. There, `node dist/db/migrate.js` applies migrations and `node dist/server/src/index.js` starts the app.
+  `node_modules` and database. There, `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app.
   The app runs there as the systemd service `flytrace` (`deploy/flytrace.service`, installed once by `scripts/setup-service.sh user@host`,
   which also allows passwordless `sudo systemctl restart flytrace` only). `scripts/deploy.sh` runs `npm ci --omit=dev` on the server when
   `package-lock.json` changed, restarts the service and fails unless the home page answers 200 within 30 seconds.

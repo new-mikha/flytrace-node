@@ -22,8 +22,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from '../server/src/config.ts';
-import { createPool, type Pool, withTransaction } from '../server/src/db.ts';
+import { type Pool, withTransaction } from '../server/src/db.ts';
 
 export const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
 
@@ -49,15 +48,4 @@ export async function runMigrations(pool: Pool, dir: string = MIGRATIONS_DIR): P
     ran.push(file);
   }
   return ran;
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const config = loadConfig();
-  const pool = createPool(config.DATABASE_URL);
-  try {
-    const ran = await runMigrations(pool);
-    console.log(ran.length ? `Applied: ${ran.join(', ')}` : 'Nothing to apply.');
-  } finally {
-    await pool.end();
-  }
 }

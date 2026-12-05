@@ -28,7 +28,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json ./
 COPY server/src ./server/src
-COPY db/migrate.ts ./db/
+COPY db/migrate.ts db/setup.ts ./db/
 COPY db/migrations ./db/migrations
 # The legacy import, for a site moved from the old one (`npm run build` copies its SQL into dist/):
 COPY db/legacy/import-legacy.ts db/legacy/staging.sql db/legacy/transform.sql db/legacy/verify.sql ./db/legacy/
@@ -49,4 +49,4 @@ USER node
 EXPOSE 3000
 # Creates or updates the tables first (nothing to do when they are up to date), then the app takes
 # the shell's place, so that it gets Docker's stop signal itself.
-CMD ["sh", "-c", "node dist/db/migrate.js && exec node dist/server/src/index.js"]
+CMD ["sh", "-c", "node dist/db/setup.js && exec node dist/server/src/index.js"]

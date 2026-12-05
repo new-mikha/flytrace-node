@@ -18,7 +18,7 @@
 //  along with Flytrace.  If not, see <http://www.gnu.org/licenses/>.
 ///////////////////////////////////////////////////////////////////////////////
 
-// Admin user management against the dev database (needs `npm run db:migrate`). Emails are captured
+// Admin user management against the dev database (needs `npm run db:setup`). Emails are captured
 // instead of sent.
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

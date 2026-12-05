@@ -19,7 +19,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 // Registration, email confirmation, password reset, account pages and two-factor login, end to end
-// against the dev database (needs `npm run db:migrate`). Emails are captured instead of sent.
+// against the dev database (needs `npm run db:setup`). Emails are captured instead of sent.
 import type { FastifyInstance } from 'fastify';
 import * as OTPAuth from 'otpauth';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
