@@ -23,6 +23,7 @@ Postgres 16:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/new-mikha/flytrace-node/main/docker-compose.image.yml | docker compose -f - up -d --wait
+# The app should be available at http://127.0.0.1:3000 then
 ```
 
 Then open http://127.0.0.1:3000 and register: the first account is the admin. The app creates its tables at the
