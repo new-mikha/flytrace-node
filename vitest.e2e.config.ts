@@ -25,7 +25,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['server/e2e/**/*.e2e.ts'],
-    env: { NODE_ENV: 'test', MAIL_CONTACT_ADDRESS: 'contact@example.com' },
+    env: { NODE_ENV: 'test', MAIL_CONTACT_ADDRESS: 'contact@example.com', ENVIRONMENT_LABEL: '' },
     globalSetup: ['server/test/test-database.ts'], // a database of the run's own, dropped at the end
     fileParallelism: false, // the files share that database
     testTimeout: 30_000,
