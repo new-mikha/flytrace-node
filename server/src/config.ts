@@ -91,6 +91,17 @@ const schema = z.object({
 
   // Public address of the site, used for the links in emails (no trailing slash needed).
   PUBLIC_BASE_URL: optional(z.url()),
+  // The name of a test site, e.g. UAT: a red ribbon with it in the top-left corner of every page,
+  // the map included, and "[UAT]" before each page's title, so the site cannot be taken for the
+  // real one. Unset: neither. Plain characters only, as it goes into the pages as it is.
+  ENVIRONMENT_LABEL: optional(
+    z
+      .string()
+      .regex(
+        /^[A-Za-z0-9 ._-]{1,12}$/,
+        'at most 12 letters, digits, spaces, dots, hyphens or underscores',
+      ),
+  ),
   // true: a user must confirm the email address before logging in.
   REQUIRE_CONFIRMED_EMAIL: flag(false),
 

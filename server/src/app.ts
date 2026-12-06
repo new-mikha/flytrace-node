@@ -56,6 +56,17 @@ import { Tracking } from './tracking/tracking.ts';
 const FOOTER_CONTACT = '<a href="mailto:ft-contact">Email us</a>';
 const FOOTER_PRIVACY = '<a href="/privacy">Privacy policy</a>';
 
+/**
+ * ENVIRONMENT_LABEL's ribbon, across the top-left corner of every page, the map's included: fixed,
+ * above everything, and letting clicks through. Styled inline, since the map page has its own CSS.
+ * The label needs no escaping: the config allows only plain characters in it.
+ */
+const ribbon = (label: string) =>
+  '<div class="ft-env-ribbon" aria-hidden="true" style="position:fixed;top:12px;left:-38px;' +
+  'z-index:2147483647;width:120px;transform:rotate(-45deg);pointer-events:none;' +
+  'background:rgba(198,40,40,.85);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center;' +
+  `font:bold 11px/18px system-ui,sans-serif;letter-spacing:.08em">${label}</div>`;
+
 /** LOG_FORMAT, or by default JSON lines in production (for log tools), readable ones otherwise. */
 const jsonStdout = (config: Config) =>
   (config.LOG_FORMAT ?? (config.NODE_ENV === 'production' ? 'json' : 'readable')) === 'json';
@@ -108,7 +119,9 @@ export async function buildApp(
   });
 
   // Every HTML page gets the visitor's theme (Bootstrap's `data-bs-theme`) on <html>, so the right
-  // colours are there from the first paint. Done here, once, instead of in every page.
+  // colours are there from the first paint, and a test site's label (ENVIRONMENT_LABEL). Done here,
+  // once, instead of in every page.
+  const label = config.ENVIRONMENT_LABEL;
   app.addHook('onSend', async (request, reply, payload) => {
     if (
       typeof payload === 'string' &&
@@ -116,6 +129,8 @@ export async function buildApp(
     )
       return payload
         .replace('<html lang="en">', `<html lang="en" data-bs-theme="${themeOf(request.cookies)}">`)
+        .replace('<title>', () => (label ? `<title>[${label}] ` : '<title>'))
+        .replace('</body>', () => (label ? `${ribbon(label)}</body>` : '</body>'))
         .replace(FOOTER_CONTACT, () =>
           config.MAIL_CONTACT_ADDRESS
             ? FOOTER_CONTACT.replace('ft-contact', config.MAIL_CONTACT_ADDRESS)
