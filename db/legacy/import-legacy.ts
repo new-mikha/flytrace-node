@@ -103,6 +103,10 @@ async function wrapPasswords(client: Client): Promise<void> {
   const { rows } = await client.query<{ id: string; password_hash: string }>(
     `SELECT id, password_hash FROM users WHERE password_hash LIKE 'flytrace1|%'`,
   );
+  // Slow on purpose (argon2id), minutes on a small machine: a line at every 5% shows it moving.
+  // They start with "Wrapped", like the line at the end, so a filter for the counts keeps them.
+  let shown = 0;
+  console.log(`\nWrapped 0 of ${rows.length} passwords (0%): slow on purpose, a line every 5%`);
   // Four at a time, the size of Node's thread pool, which argon2 runs on:
   for (let i = 0; i < rows.length; i += 4) {
     const chunk = rows.slice(i, i + 4);
@@ -112,6 +116,12 @@ async function wrapPasswords(client: Client): Promise<void> {
        FROM unnest($1::uuid[], $2::text[]) AS w(id, hash) WHERE u.id = w.id`,
       [chunk.map((r) => r.id), hashes],
     );
+    const done = i + chunk.length;
+    const percent = Math.floor((done * 20) / rows.length) * 5;
+    if (percent > shown && percent < 100) {
+      shown = percent;
+      console.log(`Wrapped ${done} of ${rows.length} passwords (${percent}%)`);
+    }
   }
   console.log(`\nWrapped ${rows.length} legacy passwords in argon2id.`);
 }
