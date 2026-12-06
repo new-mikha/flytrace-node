@@ -25,8 +25,14 @@ export default defineConfig({
     include: ['server/test/**/*.test.{ts,tsx}'],
     // dotenv leaves variables that are set alone, so the owner's .env cannot add alert emails to the
     // ones the tests count (a test that wants them sets them in its config), and an .env with SMTP
-    // but no contact address (which the app refuses) still runs the tests:
-    env: { NODE_ENV: 'test', ALERT_EMAILS: '', MAIL_CONTACT_ADDRESS: 'contact@example.com' },
+    // but no contact address (which the app refuses) still runs the tests, and a test site's label
+    // stays out of the pages they read:
+    env: {
+      NODE_ENV: 'test',
+      ALERT_EMAILS: '',
+      MAIL_CONTACT_ADDRESS: 'contact@example.com',
+      ENVIRONMENT_LABEL: '',
+    },
     globalSetup: ['server/test/test-database.ts'], // a database of the run's own, dropped at the end
     fileParallelism: false, // the files share that database
   },
