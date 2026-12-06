@@ -34,7 +34,8 @@ docker compose run --rm --no-deps -v ./import/<timestamp>:/app/import:ro app nod
 docker compose up -d --wait
 ```
 
-It takes about a minute (wrapping 1375 passwords in argon2id), all in one transaction: a failure leaves the database
+It takes about a minute on a laptop, much longer on a small server (wrapping 1375 passwords in argon2id, with a
+line at every 5%), all in one transaction: a failure leaves the database
 empty, ready to try again. It prints real user names (the renames), so keep its output off shared screens and logs.
 
 ## CSV contract
