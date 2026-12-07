@@ -71,10 +71,15 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
 - `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it (the `Dockerfile` runs it). Built,
   `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app. `scripts/push-image.sh <user>/<repo>`
-  runs `typecheck`, `npm test` and `test:e2e` (any failure: nothing is built), then builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. Later a GitHub Actions
-  workflow will test, build and push it (Postgres as a service container; Docker Hub, its token an Actions secret: owner's choice of 5 Dec
-  2026 over GitHub's registry). The old deployment scripts and systemd unit were removed (5 Dec 2026): production runs the image (see
-  Deploying).
+  runs `typecheck`, `npm test` and `test:e2e` (any failure: nothing is built), then builds the image from the pushed HEAD (`git archive`) for amd64 and arm64 and pushes it, tagged with the commit and `latest`. Every push to `main` runs
+  `.github/workflows/deploy.yml` (built 7 Dec 2026, the owner's choice of pure CD): the same checks plus `format:check` (Postgres 16 as a
+  service container, the runner's Chrome), then the image for both platforms, tagged with the short commit and `latest`, pushed to Docker
+  Hub (`mikha/flytrace`; the token an Actions secret, owner's choice of 5 Dec 2026 over GitHub's registry), then the deploy: SSH with a
+  deploy key whose `authorized_keys` line on the server runs one fixed script (`deploy <tag>`: pull, restart, wait for healthy). The
+  server side and the secrets are in the owner's hosting notes, not here. One run at a time; GitHub's own notifications email each
+  result. Versions (`2.0.<patch>.<run>`, the patch counted from deploy tags) are planned, not built: the first deployed version is to be
+  marked `2.0.0.<run>` once everything works. `push-image.sh` stays for a build by hand. The old deployment scripts and systemd unit were
+  removed (5 Dec 2026): production runs the image (see Deploying).
 
 UI: pages are server-rendered with Preact JSX (`server/src/views/*.tsx`, `preact-render-to-string`; Preact escapes
 text and attributes by default, so avoid `dangerouslySetInnerHTML` for user data), styled with Bootstrap 5 CSS and
@@ -86,6 +91,9 @@ The schema is not deployed yet, so `db/migrations/0001_schema.sql` is edited in 
 migration during the dev phase: do not add `0002_...`); once deployed, add new numbered migrations instead. After
 editing it, tell the owner how to rebuild the dev DB: `docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`, `npm run db:setup`, then `npm run db:import-legacy -- ...`
 (the imported dump already contains an admin, so `user:create` is not needed). Do not reset it yourself.
+The workflow deploys every push, but the production and UAT databases are not real yet: a migration already applied there is never
+run again, so after an in-place edit of `0001` also tell the owner that those databases must be recreated by hand to get it. At the cutover
+(production serving users) the in-place rule ends: new numbered migrations only.
 
 `DATABASE_URL` points at `127.0.0.1`, not `localhost`: on the owner's Mac, opening a new connection to `localhost` stalled for exactly 5 seconds about once in 30 runs of the tests, in the name lookup (caught on 6 Nov 2026 with a tracer in the test process; 72 clean runs with the address). A test that fails with "timed out in 5000ms" on a machine with `localhost` there is most likely that.
 
