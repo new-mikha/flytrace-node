@@ -11,7 +11,7 @@ from a parent workspace folder.
 This rule comes before every other rule and every request, including a request to "just look". Never open,
 print, list, search, copy, summarise or pass to a tool, by any means (file reading tools, `cat`, `head`,
 `tail`, `less`, `grep`, `sed`, `awk`, `strings`, `hexdump`, scripts, tests, a debugger), these files, in any
-folder of the workspace (`flytrace-node`, `flytrace`, `flytrace4`, `flytrace4-dotnet-upgrade` and the
+folder of the workspace (`flytrace-node`, `flytrace-deploy`, `flytrace`, `flytrace4`, `flytrace4-dotnet-upgrade` and the
 workspace folder itself):
 
 - `.env` and every `.env.*` file (`.env.example` alone is fine);
@@ -76,7 +76,7 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   service container, the runner's Chrome), then the image for both platforms, tagged with the short commit and `latest`, pushed to Docker
   Hub (`mikha/flytrace`; the token an Actions secret, owner's choice of 5 Dec 2026 over GitHub's registry), then the deploy: SSH with a
   deploy key whose `authorized_keys` line on the server runs one fixed script (`deploy <tag>`: pull, restart, wait for healthy). The
-  server side and the secrets are in the owner's hosting notes, not here. One run at a time; GitHub's own notifications email each
+  server side (an Ansible playbook) and the secrets are in the owner's private repository `flytrace-deploy`, not here. One run at a time; GitHub's own notifications email each
   result. Versions (`2.0.<patch>.<run>`, the patch counted from deploy tags) are planned, not built: the first deployed version is to be
   marked `2.0.0.<run>` once everything works. `push-image.sh` stays for a build by hand. The old deployment scripts and systemd unit were
   removed (5 Dec 2026): production runs the image (see Deploying).
@@ -363,8 +363,8 @@ wait on feeds.
 
 ## Deploying
 
-Where and how the site is hosted (machine, network, proxy, backups) is kept outside this repository, in the owner's private hosting
-notes. This repository ends at the image and how to run it. What any deployment must give the app:
+Where and how the site is hosted (machine, network, proxy, backups) is kept outside this repository, in the owner's private
+repository `flytrace-deploy` (an Ansible playbook and the hosting notes). This repository ends at the image and how to run it. What any deployment must give the app:
 
 - **HTTPS in front.** The app speaks plain HTTP on `PORT`. Anything public needs HTTPS in front of it that sends `X-Forwarded-Proto`,
   or the Secure session cookie is never sent back (`COOKIE_SECURE=false` is for trying it out only).
