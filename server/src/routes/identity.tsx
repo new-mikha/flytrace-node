@@ -56,6 +56,7 @@ import {
 import { sendHtml } from '../views/render.tsx';
 import {
   emailRateLimit,
+  limitPerMinute,
   formFields,
   safeReturnUrl,
   setFlash,
@@ -261,7 +262,7 @@ export async function identityRoutes(
   // well; hence the rate limit.
   app.get<{ Querystring: { username?: string; email?: string } }>(
     '/register/check',
-    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    { config: limitPerMinute(60) },
     async (request, reply) => {
       const { username, email } = request.query;
       reply.header('Cache-Control', 'no-store');

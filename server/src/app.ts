@@ -48,6 +48,7 @@ import { privacyRoutes } from './routes/privacy.tsx';
 import { settingsRoutes } from './routes/settings.tsx';
 import { themeOf, themeRoutes } from './routes/theme.ts';
 import { Tracking } from './tracking/tracking.ts';
+import { trustedProxyCheck } from './clientAddress.ts';
 
 /**
  * The footer's links that depend on the settings (`Layout` has no config): "Email us" gets the
@@ -116,6 +117,20 @@ export async function buildApp(
     // Only the proxies named in TRUST_PROXY: anybody else could claim any address in
     // X-Forwarded-For, and so get round the rate limits.
     trustProxy: config.TRUST_PROXY ?? false,
+  });
+
+  // A request from a trusted proxy that did not say who its visitor was (no X-Forwarded-For): every
+  // visitor behind that proxy gets its address, so the rate limits are raised for it
+  // (`limitPerMinute` in routes/util.ts) and an alert says the proxy needs fixing.
+  const isTrustedProxy = trustedProxyCheck(config.TRUST_PROXY);
+  app.decorateRequest('visitorUnknown', false);
+  app.addHook('onRequest', async (request) => {
+    if (!isTrustedProxy(request.ip)) return;
+    request.visitorUnknown = true;
+    request.server.alerts.throttle(
+      'proxy-no-forwarded-for',
+      `${request.ip} sent no X-Forwarded-For: ${request.method} ${request.url.split('?')[0]}`,
+    );
   });
 
   // Every HTML page gets the visitor's theme (Bootstrap's `data-bs-theme`) on <html>, so the right
@@ -216,6 +231,10 @@ export async function buildApp(
 }
 
 declare module 'fastify' {
+  interface FastifyRequest {
+    /** Came from a trusted proxy that named no visitor (see the onRequest hook above). */
+    visitorUnknown: boolean;
+  }
   interface FastifyInstance {
     mail: MailService;
     alerts: EmailLogger;

@@ -48,6 +48,20 @@ export function formFields<K extends string>(
   ) as Record<K, string>;
 }
 
-/** Brute-force and abuse limits per client IP for pages that cost something (hashing, email). */
-export const strictRateLimit = { rateLimit: { max: 10, timeWindow: '1 minute' } };
-export const emailRateLimit = { rateLimit: { max: 5, timeWindow: '1 minute' } };
+/**
+ * A route's rate limit per client IP. Ten times higher when the visitor is unknown (a proxy that sent
+ * no X-Forwarded-For, see app.ts): its visitors all share the proxy's address, so the normal limit
+ * would lock them all out, while a script guessing passwords still meets a ceiling.
+ */
+export function limitPerMinute(max: number) {
+  return {
+    rateLimit: {
+      max: (request: FastifyRequest) => (request.visitorUnknown ? max * 10 : max),
+      timeWindow: '1 minute',
+    },
+  };
+}
+
+/** Brute-force and abuse limits for pages that cost something (hashing, email). */
+export const strictRateLimit = limitPerMinute(10);
+export const emailRateLimit = limitPerMinute(5);
