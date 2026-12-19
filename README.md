@@ -168,15 +168,15 @@ The app starts with none of these, so that it is easy to try:
 What a site holds or needs that must stay private, where each one lives and when it comes into being. Where a site is
 hosted adds its own (machine access, the proxy, backups): keep that list with the hosting setup.
 
-| Secret | Where | When |
-| --- | --- | --- |
-| Session signing secret | `SESSION_SECRET` in `.env`, or else `data/session-secret`, which the app makes (mode 600; `/app/data` in the image, so keep it in a volume) | At the first start. Losing it logs everybody out, nothing more |
-| SMTP password | `SMTP_PASSWORD` in `.env` | By hand, when email is set up. Until then each email goes to the log, links included |
-| Google Maps key | `GOOGLE_MAPS_API_KEY` (with `GOOGLE_MAPS_MAP_ID`) in `.env` | By hand. Browsers see it, so restrict it to the site's addresses in Google Cloud |
-| Database password | In `DATABASE_URL`. The compose files use a fixed `flytrace`, as their Postgres is reachable only inside Docker's network | Your own Postgres: a real password |
-| What the database holds | Password hashes (argon2id), authenticator secrets (`users.two_factor_secret`, unencrypted), sessions, emailed-link tokens (stored hashed) | As the site is used. A backup is as secret as the database |
-| Logs | User names, the address of each failed login, and, while SMTP is unset, emailed links | Kept 90 days |
-| Legacy dump | `db/legacy/dump/`: production emails and legacy password hashes | Destroyed once the production import has been checked |
+| Secret | Name | Where | When |
+| --- | --- | --- | --- |
+| Session signing secret | `SESSION_SECRET`, or else the file `data/session-secret` | `.env`, or the file, which the app makes (mode 600; `/app/data` in the image, so keep it in a volume) | At the first start. Losing it logs everybody out, nothing more |
+| SMTP password | `SMTP_PASSWORD` (with `SMTP_USER`) | `.env` | By hand, when email is set up. Until then each email goes to the log, links included |
+| Google Maps key | `GOOGLE_MAPS_API_KEY` (with `GOOGLE_MAPS_MAP_ID`) | `.env` | By hand. Browsers see it, so restrict it to the site's addresses in Google Cloud |
+| Database password | `POSTGRES_PASSWORD` (the database container), and the same inside `DATABASE_URL` (the app) | The compose files, as a fixed `flytrace`: their Postgres is reachable only inside Docker's network | Your own Postgres: a real password, in `DATABASE_URL` in `.env` |
+| What the database holds | `users.password_hash` (argon2id), `users.two_factor_secret` (unencrypted), `recovery_codes.code_hash`, `sessions`, `user_tokens.token_hash` (emailed links, hashed) | The database | As the site is used. A backup is as secret as the database |
+| Logs | User names, the address of each failed login, and, while `SMTP_HOST` is unset, emailed links | `logs/` (`LOG_DIR`) and stdout | Kept 90 days |
+| Legacy dump (production emails and legacy password hashes) | `db/legacy/dump/<timestamp>/` | The developer's machine only (gitignored) | Destroyed once the production import has been checked |
 
 GitHub Actions secrets of `.github/workflows/deploy.yml`, set under the repository's *Settings, Secrets and variables,
 Actions* before the first push that should deploy: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access
