@@ -41,6 +41,9 @@ the files here are the masters), and add any new place that holds secrets to thi
   years `2011-<current year>`. `server/test/license-headers.test.ts` fails when a file lacks it.
 - Keep numeric group, event and tracker IDs unchanged (the web server in front will later redirect the old `.aspx` URLs, `docs/legacy-urls.md`).
 - Secrets and the legacy dump (production personal data, gitignored): see the first rule above.
+- The README's "Secrets" section lists every secret the app holds or needs (where it lives, when it comes into being),
+  and GitHub's Actions secrets: a new or changed one (a setting, a file, a CI secret) goes there in the same change. The
+  full list, the hosting's own included, is in the README of the private `flytrace-deploy`; keep both in step.
 
 ## Stack and commands
 

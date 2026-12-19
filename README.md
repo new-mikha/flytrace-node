@@ -163,6 +163,29 @@ The app starts with none of these, so that it is easy to try:
 - `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID`: the map works with Google's demo Map ID, watermarked "For development
   purposes only", with a dialog that can be closed.
 
+## Secrets
+
+What a site holds or needs that must stay private, where each one lives and when it comes into being. Where a site is
+hosted adds its own (machine access, the proxy, backups): keep that list with the hosting setup.
+
+| Secret | Where | When |
+| --- | --- | --- |
+| Session signing secret | `SESSION_SECRET` in `.env`, or else `data/session-secret`, which the app makes (mode 600; `/app/data` in the image, so keep it in a volume) | At the first start. Losing it logs everybody out, nothing more |
+| SMTP password | `SMTP_PASSWORD` in `.env` | By hand, when email is set up. Until then each email goes to the log, links included |
+| Google Maps key | `GOOGLE_MAPS_API_KEY` (with `GOOGLE_MAPS_MAP_ID`) in `.env` | By hand. Browsers see it, so restrict it to the site's addresses in Google Cloud |
+| Database password | In `DATABASE_URL`. The compose files use a fixed `flytrace`, as their Postgres is reachable only inside Docker's network | Your own Postgres: a real password |
+| What the database holds | Password hashes (argon2id), authenticator secrets (`users.two_factor_secret`, unencrypted), sessions, emailed-link tokens (stored hashed) | As the site is used. A backup is as secret as the database |
+| Logs | User names, the address of each failed login, and, while SMTP is unset, emailed links | Kept 90 days |
+| Legacy dump | `db/legacy/dump/`: production emails and legacy password hashes | Destroyed once the production import has been checked |
+
+GitHub Actions secrets of `.github/workflows/deploy.yml`, set under the repository's *Settings, Secrets and variables,
+Actions* before the first push that should deploy: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access
+token, to push the image), `DEPLOY_SSH_KEY` (a private key whose line on the server can only run the deploy script),
+`DEPLOY_KNOWN_HOSTS` (the server's host keys) and `DEPLOY_HOST` (its address); the last two are not secret.
+
+Never in git, nor in the image (`.gitignore`, `.dockerignore`): `.env` (only `.env.example` is committed), `data/`,
+`logs/` and the dump.
+
 ## Layout
 
 - `server/src/` Fastify app: `auth/` (legacy + argon2 password verification, Postgres-backed sessions, `requireLogin` / `requireRole` guards), `mail/` (SMTP via nodemailer; logs instead when `SMTP_HOST` is empty), `routes/` one file per area: `identity.tsx` (log in with optional authenticator code, register, confirm email, forgot/reset password), `account.tsx` and `settings.tsx` (Settings), `home.tsx`, `groups.tsx` (the group editor), `events.tsx` and `waypoints.tsx` (tasks and waypoints), `map.tsx` (the map page and its two requests), `admin.tsx` (users and trackers in memory), `privacy.tsx`, `errors.tsx`.
