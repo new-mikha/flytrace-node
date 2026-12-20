@@ -53,7 +53,7 @@ body {
 /* Background picture around the content panel. */
 .ft-bg {
   min-height: 100vh;
-  background: #dbeafe url("/assets/img/background.jpg") center / cover fixed;
+  background: #dbeafe url("../img/background.jpg") center / cover fixed;
   padding-bottom: 2rem;
 }
 
@@ -571,7 +571,7 @@ a.disabled { pointer-events: none; opacity: 0.65; }
 [data-bs-theme="dark"] .ft-bg {
   /* the faded map picture, darkened */
   background: linear-gradient(rgba(8, 13, 26, 0.82), rgba(8, 13, 26, 0.82)),
-              #0b1220 url("/assets/img/background.jpg") center / cover fixed;
+              #0b1220 url("../img/background.jpg") center / cover fixed;
 }
 [data-bs-theme="dark"] .ft-jumbotron-card { box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
 

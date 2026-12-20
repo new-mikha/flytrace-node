@@ -39,7 +39,7 @@ the files here are the masters), and add any new place that holds secrets to thi
 - License: AGPL-3.0-or-later (`LICENSE`, `package.json`). Every new source file (`.ts`, `.tsx`, `.js`, `.css`, `.sql`, `.sh`) starts with the
   license header: copy it from any existing file (`//` comments; `#` in shell scripts, `--` in SQL, `/* */` in CSS; after a `#!` line in scripts), and keep the
   years `2011-<current year>`. `server/test/license-headers.test.ts` fails when a file lacks it.
-- Keep numeric group, event and tracker IDs unchanged (the web server in front will later redirect the old `.aspx` URLs, `docs/legacy-urls.md`).
+- Keep numeric group, event and tracker IDs unchanged (the app redirects the old `.aspx` URLs, `docs/legacy-urls.md`).
 - Secrets and the legacy dump (production personal data, gitignored): see the first rule above.
 - The README's "Secrets" section lists every secret the app holds or needs (where it lives, when it comes into being),
   and GitHub's Actions secrets: a new or changed one (a setting, a file, a CI secret) goes there in the same change. The
@@ -378,7 +378,13 @@ repository `flytrace-deploy` (an Ansible playbook and the hosting notes). This r
   `routes/util.ts`, every limited route uses it) are ten times higher for it, so its visitors, who share one counter, are not
   locked out while a guessing script still meets a ceiling.
 - **Exactly one app instance** (see Decisions).
-- **The old addresses redirected** where the domain was the legacy site's: `docs/legacy-urls.md` lists where each goes
+- **`/Tracker/...` passed on as it is** where the domain was the legacy site's, whose root is another site (decided 20 Dec 2026). The app
+  answers at the root and under `/Tracker` at once, with no setting (`server/src/pathPrefix.ts`): the prefix (any case) is taken off before
+  the routes see the request and put back into the answer's addresses (`href`, `src`, `srcset`, `action`, `data-confirm-action`, and
+  `Location`). So views and routes write `/groups/5`; a new attribute that holds an address goes into that list, a script that makes an
+  address starts it with `document.documentElement.dataset.ftBase ?? ''` (`_basePath` in the map's scripts), and CSS uses relative ones.
+  `path-prefix.test.ts` follows every link both ways. Links in emails start with `PUBLIC_BASE_URL`, which may end in `/Tracker`.
+- **The old addresses** are redirected by the app (`server/src/legacyAddresses.ts`): `docs/legacy-urls.md` lists where each goes
   (the shared map links above all).
 - **The public image holds nothing secret**: each `COPY` in the `Dockerfile` names what it takes, and `.dockerignore` keeps `.env*`,
   `db/legacy/dump/` and anything else personal out of the build.

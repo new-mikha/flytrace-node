@@ -382,7 +382,7 @@ function gotPosition(pos) {
             _accuracyCircle = new google.maps.Circle(accuracyCircleOptions);
 
             var img = document.createElement("img");
-            img.src = '/assets/img/map/current_position.png';
+            img.src = _basePath + '/assets/img/map/current_position.png';
             img.style = 'transform: translate(0px,8px)';
 
             _currentLocationMarker = new google.maps.marker.AdvancedMarkerElement({
@@ -461,25 +461,25 @@ function getMarkerImage(netTrackerData) {
     var trackerName = netTrackerData.name;
 
     if (isTrackType(netTrackerData)) {
-        iconPath = '/assets/img/map/red-dot.png';
+        iconPath = _basePath + '/assets/img/map/red-dot.png';
 
         if (trackerName != null && trackerName != "") {
             var firstChar = trackerName.toUpperCase().charAt(0);
             if (firstChar >= 'A' && firstChar <= 'Z')
-                iconPath = '/assets/img/map/named-markers/marker' + firstChar + '.png';
+                iconPath = _basePath + '/assets/img/map/named-markers/marker' + firstChar + '.png';
         }
     } else {
         if (isOkType(netTrackerData) || isCustomType(netTrackerData) || isHelpType(netTrackerData)) {
             if (isOkType(netTrackerData)) {
-                iconPath = '/assets/img/map/finish.png';
+                iconPath = _basePath + '/assets/img/map/finish.png';
             } else if (isCustomType(netTrackerData)) {
-                iconPath = '/assets/img/map/finish-custom.png';
+                iconPath = _basePath + '/assets/img/map/finish-custom.png';
             } else {
-                iconPath = '/assets/img/map/arrow.png';
+                iconPath = _basePath + '/assets/img/map/arrow.png';
             }
         }
         else {
-            iconPath = '/assets/img/map/redarrow.png';
+            iconPath = _basePath + '/assets/img/map/redarrow.png';
         }
     }
     
@@ -1187,14 +1187,14 @@ function getContent(marker) {
         if (trackerHolder != null) {
             var iconSource;
             if (isTrackType(trackerHolder.NetTrackerData)) {
-                iconSource = "/assets/img/map/info.png";
+                iconSource = _basePath + "/assets/img/map/info.png";
             } else if (isOkType(trackerHolder.NetTrackerData)) {
-                iconSource = "/assets/img/map/finish.png";
+                iconSource = _basePath + "/assets/img/map/finish.png";
             } else if (isCustomType(trackerHolder.NetTrackerData)) {
-                iconSource = "/assets/img/map/finish-custom.png";
+                iconSource = _basePath + "/assets/img/map/finish-custom.png";
             } else {
                 // help & sos
-                iconSource = "/assets/img/map/help.png";
+                iconSource = _basePath + "/assets/img/map/help.png";
             }
             var ageStr = getAgeStr(trackerHolder.UpdateTs, trackerHolder.NetTrackerData.age);
 

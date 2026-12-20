@@ -22,6 +22,9 @@
 // site they went through the ASP.NET AJAX proxy of a web service (`FlyTrace.Service.TrackerService`);
 // here they are plain `fetch` calls, and the answer is handed to the same callbacks as before.
 
+// What the site's addresses start with: '' at the root, '/Tracker' under it (server/src/pathPrefix.ts).
+var _basePath = document.documentElement.getAttribute('data-ft-base') || '';
+
 var TrackerApi = (function () {
   // Dates travel as ISO 8601 text (what `JSON.stringify` makes of a Date), and main.js wants dates:
   var ISO_DATE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/;
@@ -70,13 +73,13 @@ var TrackerApi = (function () {
   return {
     // The latest position of every tracker of the group: always all of them.
     getCoordinates: function (groupId, onSuccess, onError) {
-      send('/map/' + groupId + '/coordinates', {}, fillCoordinates, onSuccess, onError);
+      send(_basePath + '/map/' + groupId + '/coordinates', {}, fillCoordinates, onSuccess, onError);
     },
 
     // The tracks of the trackers named in `request.items` (up to 10), newer than their `laterThan`.
     getTracks: function (groupId, request, onSuccess, onError) {
       send(
-        '/map/' + groupId + '/tracks',
+        _basePath + '/map/' + groupId + '/tracks',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

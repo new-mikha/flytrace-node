@@ -30,9 +30,11 @@ import { EmailLogger } from './alerts/emailLogger.ts';
 import { registerSession } from './auth/session.ts';
 import type { Config } from './config.ts';
 import type { Pool } from './db.ts';
+import { newAddress } from './legacyAddresses.ts';
 import { fileLogger, localIsoTime, PRETTY_OPTIONS } from './logging.ts';
 import { createMailer, type Mailer } from './mail/mailer.ts';
 import { MailService } from './mail/service.ts';
+import { addPrefixToAnswers, withoutPrefix } from './pathPrefix.ts';
 import { packageDir, projectRoot } from './paths.ts';
 import { accountRoutes } from './routes/account.tsx';
 import { adminRoutes } from './routes/admin.tsx';
@@ -120,6 +122,7 @@ export async function buildApp(
     // Only the proxies named in TRUST_PROXY: anybody else could claim any address in
     // X-Forwarded-For, and so get round the rate limits.
     trustProxy: config.TRUST_PROXY ?? false,
+    rewriteUrl: withoutPrefix,
   });
 
   // A request from a trusted proxy that did not say who its visitor was (no X-Forwarded-For): every
@@ -137,6 +140,14 @@ export async function buildApp(
       'proxy-no-forwarded-for',
       `${request.ip} sent no X-Forwarded-For: ${request.method} ${path}`,
     );
+  });
+
+  // The legacy site's addresses, in links and bookmarks everywhere, lead to the new pages.
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return;
+    if (isPageFile(request.url)) return;
+    const address = newAddress(request.url);
+    if (address) return reply.redirect(address, 301);
   });
 
   // Every HTML page gets the visitor's theme (Bootstrap's `data-bs-theme`) on <html>, so the right
@@ -161,6 +172,7 @@ export async function buildApp(
 
     return payload;
   });
+  addPrefixToAnswers(app);
 
   // One line per page request: "GET /register 200 14ms". Static files (CSS, JS, fonts, images) are
   // skipped, and the query string is left out because it can hold one-time tokens (emailed links)

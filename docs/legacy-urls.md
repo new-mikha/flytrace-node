@@ -5,10 +5,10 @@ too), on three host names that all served it: `flytrace.com`,
 `www.flytrace.com` and `spot.flytrace.com` (checked on 5 Dec 2026; plain `http://` went to `https://www.`). The
 root `/` of those hosts is an umbrella page that is not part of this app and is not served by it: only the
 addresses under `/Tracker/` are this site's (the umbrella page itself links to it through `spot.flytrace.com`). The
-new addresses below are relative to wherever the new site is served. The tracker's links are out in the world:
+new addresses below are relative to wherever the new site is served: under `/Tracker/` they keep it (`/Tracker/map/5`). The tracker's links are out in the world:
 above all the map links that group owners have shared, in messages, forum posts and bookmarks. When the domain
-points at the new site, the web server in front must redirect them; this page says where to, not how (that is the
-deployment's business). The app itself serves only the new addresses.
+points at the new site, the web server in front passes `/Tracker/...` on as it is, and the app redirects them
+(`server/src/legacyAddresses.ts`); this page says where to.
 
 Group, event and tracker ids were kept by the import, so an old id is the new id.
 
@@ -41,7 +41,7 @@ Group, event and tracker ids were kept by the import, so an old id is the new id
 | `Administration/manageUsers.aspx`, `Administration/userInformation.aspx?user=...` | `/admin` | The old user key was a GUID, not the new id. |
 | `Administration/currentTrackers.aspx` | `/admin/trackers` | |
 | `help/*` | `/` | The help pages are not ported. |
-| anything else under `/Tracker/` | `/` | `unauthorizedAccess.aspx`, `facelift.aspx`, `Administration/LogConfig.aspx`, ... |
+| any other `.aspx`, `.htm` or `Administration/*` | `/` | `unauthorizedAccess.aspx`, `facelift.aspx`, `Administration/LogConfig.aspx`, ... |
 
 `Service/TrackerService.asmx` (the old map's data requests) needs no redirect: a map page still open from the old
 site fails its next request, and reloading it lands on the new map through the first line above.

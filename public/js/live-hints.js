@@ -108,10 +108,13 @@
     timers[name] = setTimeout(() => {
       const controller = new AbortController();
       requests[name] = controller;
-      fetch(`/register/check?${name}=${encodeURIComponent(v)}`, {
-        signal: controller.signal,
-        credentials: 'same-origin',
-      })
+      fetch(
+        `${document.documentElement.dataset.ftBase ?? ''}/register/check?${name}=${encodeURIComponent(v)}`,
+        {
+          signal: controller.signal,
+          credentials: 'same-origin',
+        },
+      )
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((data) => {
           taken[name] = Boolean(data.taken);

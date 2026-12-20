@@ -96,12 +96,6 @@ describe('an address nothing answers', () => {
     expect(res.body).toContain(USER);
   });
 
-  it('gets the page for a legacy address too, until nginx sends those on', async () => {
-    const res = await app.inject({ url: '/default.aspx?x=1', headers: PAGE });
-    expect(res.statusCode).toBe(404);
-    expect(res.body).toContain('Page not found');
-  });
-
   it('gets a line of JSON when no page was asked for', async () => {
     const res = await app.inject({
       url: '/assets/img/missing.png',
