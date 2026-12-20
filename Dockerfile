@@ -31,7 +31,7 @@ COPY server/src ./server/src
 COPY db/migrate.ts db/setup.ts ./db/
 COPY db/migrations ./db/migrations
 # The legacy import, for a site moved from the old one (`npm run build` copies its SQL into dist/):
-COPY db/legacy/import-legacy.ts db/legacy/staging.sql db/legacy/transform.sql db/legacy/verify.sql ./db/legacy/
+COPY db/legacy/import-legacy.ts db/legacy/legacyDump.ts db/legacy/staging.sql db/legacy/transform.sql db/legacy/verify.sql ./db/legacy/
 RUN npm run build
 
 # What runs: the compiled code, the runtime dependencies and the static files.

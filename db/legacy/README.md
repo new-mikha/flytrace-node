@@ -13,6 +13,7 @@ Moves the original Flytrace database (ASP.NET membership + app tables on MSSQL) 
 | `transform.sql` | `orig_*` -> `users`, `roles`, `user_roles`, `user_profiles`, `events`, `groups`, `group_trackers`, `waypoints`, `tasks`. |
 | `verify.sql` | Row-count and sanity checks; a failing check aborts the import. |
 | `import-legacy.ts` | Runs the above in one transaction. |
+| `legacyDump.ts` | Fetches the tables from the old site for `--from-legacy`, into memory only. |
 
 ## Run
 
@@ -32,6 +33,16 @@ docker compose up -d --wait db
 docker compose run --rm --no-deps app node dist/db/setup.js
 docker compose run --rm --no-deps -v ./import/<timestamp>:/app/import:ro app node dist/db/legacy/import-legacy.js import
 docker compose up -d --wait
+```
+
+Or straight from the old site, with no dump on the server's disk: `--from-legacy` in place of the folder fetches the
+same tables as `dump-all-tables.sh`, into memory, before the transaction starts. The key comes from the shell
+(`read -rsp 'Key: ' FLYTRACE_DUMP_API_KEY`, so it is in no file and no history), and a failed download names the table
+and the reason, never the address, which holds the key:
+
+```sh
+FLYTRACE_DUMP_API_KEY="$FLYTRACE_DUMP_API_KEY" docker compose run --rm --no-deps -e FLYTRACE_DUMP_API_KEY app \
+  node dist/db/legacy/import-legacy.js --from-legacy
 ```
 
 It takes about a minute on a laptop, much longer on a small server (wrapping 1375 passwords in argon2id, with a

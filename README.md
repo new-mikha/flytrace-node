@@ -109,8 +109,8 @@ The npm scripts, all of those in `package.json`:
   reports.
 - `npm run build`: compiles into `dist/`, with the migrations and the import's SQL; `npm start` then runs the built
   app (as the Docker image does, after `node dist/db/setup.js`).
-- `npm run db:import-legacy -- <dump folder>`: fills an empty database from a dump of the old site, see
-  `db/legacy/README.md`.
+- `npm run db:import-legacy -- <dump folder>`: fills an empty database from a dump of the old site, or with
+  `--from-legacy` straight from the old site (the key in `FLYTRACE_DUMP_API_KEY`), see `db/legacy/README.md`.
 - `npm run user:create -- <username> <password> [role]`: makes an account by hand, such as a second admin
   (`Admins`); the first account registered on the site is the admin already.
 
@@ -176,6 +176,7 @@ hosted adds its own (machine access, the proxy, backups): keep that list with th
 | Database password | `POSTGRES_PASSWORD` (the database container), and the same inside `DATABASE_URL` (the app) | The compose files, as a fixed `flytrace`: their Postgres is reachable only inside Docker's network | Your own Postgres: a real password, in `DATABASE_URL` in `.env` |
 | What the database holds | `users.password_hash` (argon2id), `users.two_factor_secret` (unencrypted), `recovery_codes.code_hash`, `sessions`, `user_tokens.token_hash` (emailed links, hashed) | The database | As the site is used. A backup is as secret as the database |
 | Logs | User names, the address of each failed login, and, while `SMTP_HOST` is unset, emailed links | `logs/` (`LOG_DIR`) and stdout | Kept 90 days |
+| Old site's dump key | `FLYTRACE_DUMP_API_KEY` | The shell of whoever runs `dump-all-tables.sh` or `import-legacy --from-legacy` (`read -rsp`), never a file | Given by the old site's owner; useless once the old site is gone |
 | Legacy dump (production emails and legacy password hashes) | `db/legacy/dump/<timestamp>/` | The developer's machine only (gitignored) | Destroyed once the production import has been checked |
 
 GitHub Actions secrets of `.github/workflows/deploy.yml`, set under the repository's *Settings, Secrets and variables,

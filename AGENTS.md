@@ -70,7 +70,9 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   (`DEV_DATABASE_URL` in `config.ts`), so `npm run dev` needs no `.env`; production requires it.
 - No reset command (removed 5 Dec 2026, too dangerous to have at hand): to start the dev database again, drop it by hand
   (`docker exec flytrace-pg dropdb -U flytrace --force flytrace_dev`), then `npm run db:setup` creates it with empty tables.
-- `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction.
+- `npm run db:import-legacy -- db/legacy/dump/<timestamp>`: staging, transform and verify in one transaction. `--from-legacy` in
+  place of the folder fetches the tables from the old site into memory (`db/legacy/legacyDump.ts`, key in `FLYTRACE_DUMP_API_KEY`,
+  never shown: it is in the address), so a server keeps no dump on disk.
 - `npm run user:create -- <name> <password> [role]`: dev user. `npm run dev`, `npm test`, `npm run typecheck`. `npm run test:e2e` runs the browser tests in `server/e2e/` (the bulk buttons, the waypoint upload, the waypoints manager and its add form, a crash during an in-place send) (`*.e2e.ts`, `vitest.e2e.config.ts`): a real server on a free port and a real Chrome through `playwright-core` (installed Google Chrome; `PLAYWRIGHT_CHROMIUM_PATH` for another binary). They are not part of `npm test`, and need no server of yours running.
 - `npm run build` compiles into `dist/` and copies the migrations and the import SQL next to it (the `Dockerfile` runs it). Built,
   `node dist/db/setup.js` applies migrations and `node dist/server/src/index.js` starts the app. `scripts/push-image.sh <user>/<repo>`

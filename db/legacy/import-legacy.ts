@@ -21,6 +21,7 @@
 // Imports a CSV dump of the original Flytrace (MSSQL) database into the new schema.
 //
 //   npm run db:import-legacy -- db/legacy/dump/20251101_181031
+//   FLYTRACE_DUMP_API_KEY=... node dist/db/legacy/import-legacy.js --from-legacy   (straight from the old site)
 //
 // Everything runs in one transaction: create staging tables, COPY the CSVs in, transform into the
 // real tables, run verify.sql. Any failed check rolls the whole thing back. On success the staging
@@ -29,12 +30,14 @@
 import { createReadStream } from 'node:fs';
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { from as copyFrom } from 'pg-copy-streams';
 import { wrapLegacyHash } from '../../server/src/auth/password.ts';
 import { legacyExcludedUsers, loadConfig } from '../../server/src/config.ts';
 import { type Client, createPool, withTransaction } from '../../server/src/db.ts';
+import { fetchLegacyTables, LegacyDumpError } from './legacyDump.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -61,11 +64,11 @@ interface Check {
   ok: boolean;
 }
 
-async function copyCsv(client: Client, table: string, csvPath: string): Promise<number> {
+async function copyCsv(client: Client, table: string, csv: Readable): Promise<number> {
   const stream = client.query(
     copyFrom(`COPY orig_${table} FROM STDIN WITH (FORMAT csv, HEADER true)`),
   );
-  await pipeline(createReadStream(csvPath), stream);
+  await pipeline(csv, stream);
   return stream.rowCount ?? 0;
 }
 
@@ -129,11 +132,15 @@ async function wrapPasswords(client: Client): Promise<void> {
 async function main(): Promise<void> {
   const dumpArg = process.argv[2];
   if (!dumpArg) {
-    console.error('Usage: npm run db:import-legacy -- <path-to-dump-dir>');
+    console.error(
+      'Usage: npm run db:import-legacy -- <path-to-dump-dir>\n' +
+        '       FLYTRACE_DUMP_API_KEY=... npm run db:import-legacy -- --from-legacy',
+    );
     process.exit(2);
   }
-  const dumpDir = resolve(dumpArg);
-  for (const t of TABLES) await access(join(dumpDir, `${t}.csv`));
+  const fromLegacy = dumpArg === '--from-legacy';
+  const dumpDir = fromLegacy ? '' : resolve(dumpArg);
+  if (!fromLegacy) for (const t of TABLES) await access(join(dumpDir, `${t}.csv`));
 
   const config = loadConfig();
   const excluded = legacyExcludedUsers(config);
@@ -150,6 +157,13 @@ async function main(): Promise<void> {
       process.exit(1);
     }
 
+    // All of it before the transaction: a download that fails leaves the database as it was.
+    const fetched = fromLegacy
+      ? await fetchLegacyTables(TABLES, process.env.FLYTRACE_DUMP_API_KEY)
+      : null;
+    const csvOf = (t: string): Readable =>
+      fetched ? Readable.from([fetched.get(t)!]) : createReadStream(join(dumpDir, `${t}.csv`));
+
     const checks = await withTransaction(pool, async (client) => {
       await client.query(await readFile(join(here, 'staging.sql'), 'utf8'));
       for (const name of excluded)
@@ -159,7 +173,7 @@ async function main(): Promise<void> {
         );
 
       for (const t of TABLES) {
-        const n = await copyCsv(client, t, join(dumpDir, `${t}.csv`));
+        const n = await copyCsv(client, t, csvOf(t));
         console.log(`staged ${t.padEnd(22)} ${String(n).padStart(6)} rows`);
       }
       await client.query(await readFile(join(here, 'transform.sql'), 'utf8'));
@@ -184,11 +198,20 @@ async function main(): Promise<void> {
     });
 
     console.log(
-      `\nImported ${checks.find((c) => c.check_name === 'users')?.actual} users from ${dumpDir}.`,
+      `\nImported ${checks.find((c) => c.check_name === 'users')?.actual} users from ${
+        fromLegacy ? 'the old site' : dumpDir
+      }.`,
     );
   } finally {
     await pool.end();
   }
 }
 
-await main();
+try {
+  await main();
+} catch (err) {
+  // Only the message: a download error says what went wrong without the address and its key.
+  if (!(err instanceof LegacyDumpError)) throw err;
+  console.error(err.message);
+  process.exitCode = 1;
+}
