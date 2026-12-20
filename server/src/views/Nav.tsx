@@ -80,14 +80,12 @@ interface MoreLink {
 }
 
 /**
- * The "Register, etc" entries; `null` is a divider. Shown as a drop-down on wide screens and inline
+ * The "Register, etc" entries. Shown as a drop-down on wide screens and inline
  * on phones.
  */
-const MORE_ITEMS: (MoreLink | null)[] = [
+const MORE_ITEMS: MoreLink[] = [
   { href: '/register', label: 'Register', icon: 'fa-solid fa-user-plus', button: true },
   { href: '/forgot-password', label: 'Forgot password?', icon: 'fa-solid fa-key' },
-  null,
-  { href: '/contact', label: 'Contact us', icon: 'fa-regular fa-envelope' },
 ];
 
 /**
@@ -169,19 +167,13 @@ function MoreDropdown({ alignEnd }: { alignEnd: boolean }) {
           Register, etc
         </a>
         <ul class="dropdown-menu dropdown-menu-lg-end">
-          {MORE_ITEMS.map((item) =>
-            item ? (
-              <li>
-                <a class="dropdown-item" href={item.href}>
-                  <LinkContent item={item} />
-                </a>
-              </li>
-            ) : (
-              <li>
-                <hr class="dropdown-divider" />
-              </li>
-            ),
-          )}
+          {MORE_ITEMS.map((item) => (
+            <li>
+              <a class="dropdown-item" href={item.href}>
+                <LinkContent item={item} />
+              </a>
+            </li>
+          ))}
         </ul>
       </li>
     </ul>
@@ -193,18 +185,14 @@ function MoreInline({ path }: { path: string }) {
   return (
     <div class="navbar-nav d-lg-none ft-more-inline">
       {MORE_ITEMS.map((item) =>
-        item ? (
-          item.button ? (
-            <a class="btn btn-outline-light w-100 my-3" href={item.href}>
-              <LinkContent item={item} />
-            </a>
-          ) : (
-            <a class="nav-link py-2" href={item.href}>
-              <LinkContent item={item} />
-            </a>
-          )
+        item.button ? (
+          <a class="btn btn-outline-light w-100 my-3" href={item.href}>
+            <LinkContent item={item} />
+          </a>
         ) : (
-          <hr class="border-light opacity-25 my-2" />
+          <a class="nav-link py-2" href={item.href}>
+            <LinkContent item={item} />
+          </a>
         ),
       )}
       <hr class="border-light opacity-25 my-2" />

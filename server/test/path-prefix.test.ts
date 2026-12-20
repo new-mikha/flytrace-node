@@ -103,8 +103,7 @@ async function crawl(base: string, login: boolean) {
   const wrong: string[] = [];
   for (let url = todo.shift(); url !== undefined; url = todo.shift()) {
     const res = await get(url);
-    // "Contact us" of the menu has no page yet
-    if (res.statusCode >= 400 && url !== `${base}/contact`) wrong.push(`${url}: ${res.statusCode}`);
+    if (res.statusCode >= 400) wrong.push(`${url}: ${res.statusCode}`);
     const found = res.headers.location ? [['location', res.headers.location]] : [];
     if (String(res.headers['content-type']).startsWith('text/html'))
       // any attribute but the fields' values, so a new one with an address is noticed too

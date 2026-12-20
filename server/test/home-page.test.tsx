@@ -103,7 +103,7 @@ describe('home page (anonymous)', () => {
 
   it('offers the Register, etc entries twice: as a drop-down on wide screens and inline on phones', () => {
     expect(html.match(/href="\/register"/g)).toHaveLength(2);
-    expect(html.match(/href="\/contact"/g)).toHaveLength(2);
+    expect(html.match(/href="\/forgot-password"/g)).toHaveLength(2);
     expect(html).toContain('d-none d-lg-flex'); // the drop-down is hidden on phones
     expect(html).toContain('d-lg-none ft-more-inline'); // the inline list is hidden on wide screens
   });
