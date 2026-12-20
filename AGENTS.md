@@ -112,7 +112,7 @@ in or post give each simulated client its own `remoteAddress`.
   `.prettierrc.json` (layout, 100 columns, line endings kept) and `eslint.config.js` (the `curly` rule only). Do not hand-format against it.
 - Braces: one statement, no braces; if any block of an if / else if / else chain needs braces (several statements), all of them get braces
   (ESLint `curly`). The owner would also like the statement after `if` / `else` / `for` on its own line and the brace on its own line after a
-  multi-line condition, but Prettier cannot do that (it was tried with dprint, see git history `5be71c5`); do not fight Prettier over it.
+  multi-line condition, but Prettier cannot do that (it was tried with dprint, see git history `1e62290`); do not fight Prettier over it.
 - Lines are at most 100 columns; comments, long strings, SQL and regexes may run over (the tools do not wrap them).
 - One class per file, the file named after it (`tracker.ts` for `Tracker`). A small helper class in a test file is fine.
 - VS Code: `.vscode/` recommends the Prettier and ESLint extensions and formats on save.
@@ -170,7 +170,7 @@ in or post give each simulated client its own `remoteAddress`.
 
 ## Decisions (do not re-propose)
 
-- **No captcha** (7 Nov 2026): Google reCAPTCHA v3 was built behind a switch and removed the same day (`32304fb`, in the git history). Legacy did well without one, a real person with a low score would be locked out, and the per-account limit on emails is what stops an inbox being flooded. Reconsider only if bots become a real problem in the log or the user list.
+- **No captcha** (7 Nov 2026): Google reCAPTCHA v3 was built behind a switch and removed the same day (`33c5b2e`, in the git history). Legacy did well without one, a real person with a low score would be locked out, and the per-account limit on emails is what stops an inbox being flooded. Reconsider only if bots become a real problem in the log or the user list.
 - **Accounts are never removed for being inactive** (7 Nov 2026), whatever their age: they own the groups and the map links, and people come back after years. The privacy policy says so, and names the controller only as "its owners", with no country, on purpose.
 - **No help pages or descriptions** (6 Nov 2026): the legacy help (`help/commonhelp.aspx`, `usermessageshelp.aspx`, `eventshelp.htm`, `spotidhelp.htm`) is not ported, neither as pages nor as help inside the forms or on the map.
 - The authenticator (TOTP) secret stays stored unencrypted in `users.two_factor_secret`.
