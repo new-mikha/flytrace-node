@@ -21,12 +21,13 @@
 // The map's two requests over HTTP, against the dev database. `buildApp` alone never polls, so every
 // tracker answers "wait": what a feed returns is tested in the other files of this folder.
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { loadConfig, type Config } from '../../src/config.ts';
 import { createPool, type Pool } from '../../src/db.ts';
 import { sources } from '../../src/tracking/sources/index.ts';
 import type { TrackerSource } from '../../src/tracking/sources/types.ts';
+import { eventually, SLOW_TEST } from './helpers.ts';
 
 const USER = `__test_map_${Math.random().toString(36).slice(2, 8)}`;
 const NO_GROUP = 2147483000;
@@ -45,6 +46,22 @@ const postTracks = (id: number | string, payload: unknown) =>
     payload: JSON.stringify(payload),
   });
 
+/** A group with both trackers. The tests that count have their own: no late write of others gets in. */
+const newGroup = async (name: string) => {
+  const created = await pool.query<{ id: number }>(
+    `INSERT INTO groups (name, user_id) VALUES ($1, $2) RETURNING id`,
+    [name, userId],
+  );
+  const id = created.rows[0]!.id;
+  await pool.query(
+    `INSERT INTO group_trackers (group_id, name, tracker_type, foreign_id, is_on) VALUES
+       ($1, 'Anna', 'S', $2, true),
+       ($1, 'Boris', 'G', $3, false)`,
+    [id, ...FEEDS],
+  );
+  return id;
+};
+
 beforeAll(async () => {
   const config = loadConfig();
   pool = createPool(config.DATABASE_URL);
@@ -54,17 +71,7 @@ beforeAll(async () => {
     [USER],
   );
   userId = user.rows[0]!.id;
-  const created = await pool.query<{ id: number }>(
-    `INSERT INTO groups (name, user_id) VALUES ('Map test', $1) RETURNING id`,
-    [userId],
-  );
-  group = created.rows[0]!.id;
-  await pool.query(
-    `INSERT INTO group_trackers (group_id, name, tracker_type, foreign_id, is_on) VALUES
-       ($1, 'Anna', 'S', $2, true),
-       ($1, 'Boris', 'G', $3, false)`,
-    [group, ...FEEDS],
-  );
+  group = await newGroup('Map test');
 });
 
 afterAll(async () => {
@@ -238,7 +245,12 @@ describe('GET /map/:id/coordinates', () => {
   );
 });
 
-describe('the views of a group', () => {
+describe('the views of a group', SLOW_TEST, () => {
+  let group: number;
+  beforeAll(async () => {
+    group = await newGroup('Map views');
+  });
+
   const views = async () => {
     const { rows } = await pool.query<{ views_num: number }>(
       'SELECT views_num FROM groups WHERE id = $1',
@@ -250,16 +262,16 @@ describe('the views of a group', () => {
   it('go up by one each time the map is opened', async () => {
     const before = await views();
     await app.inject({ url: `/map/${group}` });
-    await vi.waitFor(async () => expect(await views()).toBe(before + 1));
+    await eventually(async () => expect(await views()).toBe(before + 1));
 
     await app.inject({ url: `/map/${group}` });
-    await vi.waitFor(async () => expect(await views()).toBe(before + 2));
+    await eventually(async () => expect(await views()).toBe(before + 2));
   });
 
   it('are not touched by what the open map asks for', async () => {
     const opened = await views();
     await app.inject({ url: `/map/${group}` });
-    await vi.waitFor(async () => expect(await views()).toBe(opened + 1));
+    await eventually(async () => expect(await views()).toBe(opened + 1));
     const before = opened + 1;
 
     await app.inject({ url: `/map/${group}/coordinates` });
@@ -270,7 +282,12 @@ describe('the views of a group', () => {
   });
 });
 
-describe('the statistics of a group', () => {
+describe('the statistics of a group', SLOW_TEST, () => {
+  let group: number;
+  beforeAll(async () => {
+    group = await newGroup('Map statistics');
+  });
+
   const stats = async () => {
     const { rows } = await pool.query<{
       updates: string;
@@ -304,7 +321,7 @@ describe('the statistics of a group', () => {
     const before = Number((await stats()).updates);
     await app.inject({ url: `/map/${group}/coordinates` });
 
-    await vi.waitFor(async () => expect(Number((await stats()).updates)).toBe(before + 1));
+    await eventually(async () => expect(Number((await stats()).updates)).toBe(before + 1));
     expect(await stats()).toMatchObject({ ts: new Date('2020-01-01Z'), lat: 5, lon: 6 });
   });
 
@@ -316,7 +333,7 @@ describe('the statistics of a group', () => {
     const polling = await buildApp(config, createPool(config.DATABASE_URL));
     await polling.tracking.start();
     try {
-      await vi.waitFor(async () => {
+      await eventually(async () => {
         await polling.inject({ url: `/map/${group}/coordinates` });
         expect(await stats()).toMatchObject({
           ts: new Date('2026-01-10T11:00:00Z'),

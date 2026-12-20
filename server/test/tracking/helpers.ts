@@ -26,6 +26,14 @@ import type { FeedPoint } from '../../src/tracking/sources/types.ts';
 
 export const HOUR = 3600_000;
 
+/**
+ * Waits for a database write that the app itself does not wait for. Patient, because a write can stall
+ * for seconds on a busy disk (GitHub's runners); a test that uses it needs a timeout of `SLOW_TEST`.
+ */
+export const eventually = (check: () => void | Promise<void>) =>
+  vi.waitFor(check, { timeout: 10_000 });
+export const SLOW_TEST = { timeout: 30_000 };
+
 export const point = (
   id: string | undefined,
   time: string | number,

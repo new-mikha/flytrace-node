@@ -20,13 +20,13 @@
 
 // `feed_polls` for real, against the dev database: the other tests stand in for the pool, so they
 // never run this SQL. The source is fake, with a gap of 1 ms: no fake clock needed, nothing waits.
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config.ts';
 import { createPool, type Pool } from '../../src/db.ts';
 import { sources } from '../../src/tracking/sources/index.ts';
 import type { TrackerSource } from '../../src/tracking/sources/types.ts';
 import { Tracking } from '../../src/tracking/tracking.ts';
-import { fakeLog } from './helpers.ts';
+import { eventually, fakeLog, SLOW_TEST } from './helpers.ts';
 
 const FEED = `__test_feed_${Math.random().toString(36).slice(2, 8)}`;
 const INTERVAL = 3600_000;
@@ -76,13 +76,13 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe('feed_polls', () => {
+describe('feed_polls', SLOW_TEST, () => {
   it('gets a row at the start of a call', async () => {
     const before = Date.now();
     const tracking = await started();
     tracking.access([{ type: 'S', feedId: FEED }]);
 
-    await vi.waitFor(async () => expect(await polledAt()).toBeDefined());
+    await eventually(async () => expect(await polledAt()).toBeDefined());
     expect(await polledAt()).toBeGreaterThanOrEqual(before);
     expect(await polledAt()).toBeLessThanOrEqual(Date.now());
   });
@@ -93,7 +93,7 @@ describe('feed_polls', () => {
     const tracking = await started(1000);
     tracking.access([{ type: 'S', feedId: FEED }]);
 
-    await vi.waitFor(async () => expect(await polledAt()).toBeGreaterThan(old!));
+    await eventually(async () => expect(await polledAt()).toBeGreaterThan(old!));
   });
 
   it('holds a feed back after a restart until its interval is over', async () => {
