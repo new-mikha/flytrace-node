@@ -374,7 +374,7 @@ repository `flytrace-deploy` (an Ansible playbook and the hosting notes). This r
 - **`TRUST_PROXY`** (.env; unset: none) must list whatever sits in front, or every visitor looks like the proxy: one rate limit for all of
   them, and the proxy's address in the audit lines. Never trust everybody: a direct visitor could then claim any address.
   A proxy that sends no `X-Forwarded-For` leaves `request.ip` on a trusted address (`clientAddress.ts`, an `onRequest` hook in
-  `app.ts`, decided 19 Dec 2026): each such request is a `proxy-no-forwarded-for` alert, and the rate limits (`limitPerMinute` in
+  `app.ts`, decided 19 Dec 2026): each such request, the files of a page (`/assets/`, `/vendor/`) apart, is a `proxy-no-forwarded-for` alert, and the rate limits (`limitPerMinute` in
   `routes/util.ts`, every limited route uses it) are ten times higher for it, so its visitors, who share one counter, are not
   locked out while a guessing script still meets a ceiling.
 - **Exactly one app instance** (see Decisions).

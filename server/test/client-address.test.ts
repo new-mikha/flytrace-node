@@ -66,6 +66,15 @@ describe('a trusted proxy that names no visitor', () => {
     );
   });
 
+  it('raises no alert for the files of a page', async () => {
+    const throttle = vi.spyOn(app.alerts, 'throttle');
+    for (const url of ['/assets/js/app.js?v=1', '/vendor/jquery/jquery.min.js']) {
+      const res = await app.inject({ method: 'GET', url, remoteAddress: PROXY });
+      expect(res.statusCode).toBe(200);
+    }
+    expect(throttle).not.toHaveBeenCalled();
+  });
+
   it('is unknown also behind Caddy, which adds only the proxy to the header', async () => {
     const throttle = vi.spyOn(app.alerts, 'throttle');
     const res = await app.inject({

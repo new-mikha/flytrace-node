@@ -84,6 +84,9 @@ async function stdoutStream(config: Config): Promise<DestinationStream> {
   return pretty(prettyOptions(config));
 }
 
+/** The files a page is made of (styles, scripts, images): neither logged nor counted as requests. */
+const isPageFile = (path: string) => path.startsWith('/assets/') || path.startsWith('/vendor/');
+
 /**
  * `mailer` can be replaced (tests capture the messages); by default it comes from the SMTP_*
  * settings. `logStream` makes the app write its JSON log lines there (tests read them).
@@ -121,15 +124,18 @@ export async function buildApp(
 
   // A request from a trusted proxy that did not say who its visitor was (no X-Forwarded-For): every
   // visitor behind that proxy gets its address, so the rate limits are raised for it
-  // (`limitPerMinute` in routes/util.ts) and an alert says the proxy needs fixing.
+  // (`limitPerMinute` in routes/util.ts) and an alert says the proxy needs fixing
+  // (not for the files of a page: one visit would count a dozen times).
   const isTrustedProxy = trustedProxyCheck(config.TRUST_PROXY);
   app.decorateRequest('visitorUnknown', false);
   app.addHook('onRequest', async (request) => {
     if (!isTrustedProxy(request.ip)) return;
     request.visitorUnknown = true;
+    const path = request.url.split('?')[0]!;
+    if (isPageFile(path)) return;
     request.server.alerts.throttle(
       'proxy-no-forwarded-for',
-      `${request.ip} sent no X-Forwarded-For: ${request.method} ${request.url.split('?')[0]}`,
+      `${request.ip} sent no X-Forwarded-For: ${request.method} ${path}`,
     );
   });
 
@@ -161,7 +167,7 @@ export async function buildApp(
   // and typed usernames or emails.
   app.addHook('onResponse', async (request, reply) => {
     const path = request.url.split('?')[0]!;
-    if (path.startsWith('/assets/') || path.startsWith('/vendor/')) return;
+    if (isPageFile(path)) return;
     request.log.info(
       { user: request.user?.username },
       `${request.method} ${path} ${reply.statusCode} ${Math.round(reply.elapsedTime)}ms`,
