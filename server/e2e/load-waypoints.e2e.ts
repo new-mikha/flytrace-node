@@ -109,7 +109,10 @@ describe('load waypoints first', () => {
         buffer: Buffer.from(CUP),
       });
       await page.waitForSelector('#ft-task-form');
-      expect(await page.locator('#ft-flash').innerText()).toContain('Waypoints loaded: 2 added.');
+      // the new page may still be settling (view transition), so wait for the text, not read it once
+      await page.waitForFunction(() =>
+        document.querySelector('#ft-flash')?.textContent?.includes('Waypoints loaded: 2 added.'),
+      );
       const options = await page
         .locator('#ft-task-form select[name="wpt"]')
         .last()
