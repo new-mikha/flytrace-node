@@ -202,8 +202,8 @@ function TaskEditor({ event, draft }: { event: EditableEvent; draft?: EventDraft
         </table>
       </div>
       <p class="form-text">
-        Pick a waypoint in the last line to add a point{' '}
-        <span class="ft-no-js">(to take one out, choose the empty entry in its line)</span>. The
+        Pick a waypoint in the last line to add a point
+        <span class="ft-no-js"> (to take one out, choose the empty entry in its line)</span>. The
         radius is in meters, 1 to {MAX_RADIUS}.
       </p>
       <Submit>Save task</Submit>
