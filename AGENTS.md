@@ -34,6 +34,8 @@ the files here are the masters), and add any new place that holds secrets to thi
   porting or adding a page, keep the legacy shortcuts (e.g. "Load waypoints first" takes a file right on the event page and sends it as soon
   as it is chosen) and do not make the person go to another page first.
 - "Revert" means undo only the most recent change; if it could mean more than that, ask which.
+- Ask before downloading anything big: a Docker image (`docker pull`, or a `docker run` / `docker compose up` of one the
+  machine does not have yet), a package manager install, a browser, a dataset. Say what and roughly how big, then wait.
 - The owner usually has `npm run dev` (watch mode) running on port 3000. Never stop it: start your own test server
   on another port (`PORT=3100 npm run dev`) and kill only the process you started, never by port or process name.
 - License: AGPL-3.0-or-later (`LICENSE`, `package.json`). Every new source file (`.ts`, `.tsx`, `.js`, `.css`, `.sql`, `.sh`) starts with the
