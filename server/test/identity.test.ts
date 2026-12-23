@@ -147,13 +147,12 @@ const register = (b: Browser, name: string, extra: Record<string, string> = {}) 
   });
 const userName = (name: string) => `__idt_${name}_${run}`;
 
-/** As if the last email to this account went out long ago: see `sentRecently`. */
-const allowNextEmail = (name: string) =>
-  pool.query(
-    `UPDATE user_tokens SET created_at = now() - interval '6 minutes'
-     WHERE user_id = (SELECT id FROM users WHERE username = $1)`,
-    [userName(name)],
-  );
+/** Asks for a link n times, each from another address (the per-IP limit is not what is tested). */
+async function askTimes(on: FastifyInstance, url: string, login: string, n: number) {
+  const answers = [];
+  for (let k = 0; k < n; k++) answers.push(await new Browser(on).post(url, { login }));
+  return answers;
+}
 const userEmail = (name: string) => `idt_${name}_${run}@example.test`;
 
 describe('registration', () => {
@@ -276,25 +275,35 @@ describe('mandatory email confirmation', () => {
     expect(await b.whoami()).toBe(userName('strict'));
   });
 
-  it('sends one link in five minutes, with the same answer', async () => {
+  it('sends five links in 20 minutes for one name, then says too many, for unknown names too', async () => {
     const b = new Browser(strictApp);
     await register(b, 'flood');
     await strictApp.mail.flush();
     const before = sent.length;
 
-    const start = logged.length;
-    const again = await b.post('/resend-confirmation', { login: userName('flood') });
-    expect(loggedSince(start)).toContain(`Confirmation link not sent to ${userName('flood')} (`);
-    expect(loggedSince(start)).toContain('one was sent less than 5 minutes ago');
-    expect(again.statusCode).toBe(200);
-    expect(again.body).toContain('Check your email');
+    const five = await askTimes(strictApp, '/resend-confirmation', userName('flood'), 5);
+    expect(five.map((r) => r.statusCode)).toEqual([200, 200, 200, 200, 200]);
+    expect(five[4]!.body).toContain('use the link in the newest email');
     await strictApp.mail.flush();
-    expect(sent.length).toBe(before);
+    expect(sent.length).toBe(before + 5);
 
-    await allowNextEmail('flood');
-    await b.post('/resend-confirmation', { login: userName('flood') });
+    const start = logged.length;
+    const [sixth] = await askTimes(strictApp, '/resend-confirmation', userName('flood'), 1);
+    expect(sixth!.statusCode).toBe(429);
+    expect(sixth!.body).toContain(
+      'Too many requests for this name or email. Try again in 20 minutes.',
+    );
+    expect(loggedSince(start)).toContain('Confirmation link not sent: too many requests');
+    // the email address counts apart from the user name
+    const [byEmail] = await askTimes(strictApp, '/resend-confirmation', userEmail('flood'), 1);
+    expect(byEmail!.statusCode).toBe(200);
     await strictApp.mail.flush();
-    expect(sent.length).toBe(before + 1);
+    expect(sent.length).toBe(before + 6);
+
+    // a name nobody has gets the same answers, so they tell nothing
+    const unknown = await askTimes(strictApp, '/resend-confirmation', userName('nobodyflood'), 6);
+    expect(unknown.map((r) => r.statusCode)).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(unknown[5]!.body).toBe(sixth!.body);
   });
 
   it('resends the link, with the same answer for unknown accounts', async () => {
@@ -302,14 +311,13 @@ describe('mandatory email confirmation', () => {
     await register(b, 'resend');
     await strictApp.mail.flush();
     const before = sent.length;
-    await allowNextEmail('resend');
     const known = await b.post('/resend-confirmation', { login: userName('resend') });
     const unknown = await b.post('/resend-confirmation', { login: userName('nobody') });
     expect(known.statusCode).toBe(200);
     expect(unknown.body).toBe(known.body);
     await strictApp.mail.flush();
     expect(sent.length).toBe(before + 1);
-    // the newest link replaces the older one
+    // the newest link replaces the older one, as the page says
     const [older, newer] = [tokenIn(sent[before - 1]), tokenIn(sent[before])];
     expect((await b.get(`/confirm-email?token=${encodeURIComponent(older)}`)).statusCode).toBe(400);
     expect((await b.get(`/confirm-email?token=${encodeURIComponent(newer)}`)).statusCode).toBe(200);
@@ -317,31 +325,41 @@ describe('mandatory email confirmation', () => {
 });
 
 describe('forgot and reset password', () => {
-  it('sends one link in five minutes, with the same answer', async () => {
+  it('sends five links in 20 minutes for one name, then says too many', async () => {
     const b = new Browser(app);
     await register(b, 'floodreset');
     await app.mail.flush();
     const before = sent.length;
 
-    const first = await b.post('/forgot-password', { login: userName('floodreset') });
     const start = logged.length;
-    const second = await b.post('/forgot-password', { login: userName('floodreset') });
-    expect(loggedSince(start)).toContain(`Password link not sent to ${userName('floodreset')} (`);
-    expect(loggedSince(start)).toContain('one was sent less than 5 minutes ago');
+    const five = await askTimes(app, '/forgot-password', userName('floodreset'), 5);
+    expect(five.map((r) => r.statusCode)).toEqual([200, 200, 200, 200, 200]);
+    expect(five[0]!.body).toContain('Check your email');
+    expect(five[0]!.body).toContain('use the link in the newest email');
+    await app.mail.flush();
+    expect(sent.length).toBe(before + 5);
+
+    const [sixth] = await askTimes(app, '/forgot-password', userName('floodreset'), 1);
+    expect(sixth!.statusCode).toBe(429);
+    expect(sixth!.body).toContain('Too many requests for this name or email.');
     const line = loggedSince(start)
       .split('\n')
-      .find((l) => l.includes('Password link not sent'))!;
-    expect(line).not.toContain(userEmail('floodreset')); // masked
-    expect(second.statusCode).toBe(200);
-    expect(first.body).toContain('Check your email');
-    expect(second.body).toContain('Check your email');
+      .find((l) => l.includes('Password link not sent: too many requests'));
+    expect(line).toBeDefined();
+    expect(line).not.toContain(userName('floodreset')); // never what was typed
     await app.mail.flush();
-    expect(sent.length).toBe(before + 1);
+    expect(sent.length).toBe(before + 5);
+  });
 
-    await allowNextEmail('floodreset');
-    await b.post('/forgot-password', { login: userName('floodreset') });
-    await app.mail.flush();
-    expect(sent.length).toBe(before + 2);
+  it('logs why no link was sent, with the account masked', async () => {
+    const b = new Browser(app);
+    await register(b, 'noemail');
+    await pool.query('UPDATE users SET email = NULL WHERE username = $1', [userName('noemail')]);
+    const start = logged.length;
+    await askTimes(app, '/forgot-password', userName('noemail'), 1);
+    expect(loggedSince(start)).toContain(
+      `Password link not sent to ${userName('noemail')}: the account has no email address`,
+    );
   });
 
   it('emails a one-time link and sets the new password', async () => {

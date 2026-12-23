@@ -20,7 +20,7 @@
 
 // Pages for people who are not (or not yet) logged in: log in (with the second step), register,
 // confirm email, forgot / reset password. The logged-in "My account" pages are in account.tsx.
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { audit, maskEmail } from '../audit.ts';
 import {
   changeEmail,
@@ -36,7 +36,8 @@ import {
   usernameSchema,
 } from '../auth/accounts.ts';
 import { checkPassword, completeLogin } from '../auth/service.ts';
-import { consumeToken, peekToken, sentRecently } from '../auth/tokens.ts';
+import { LINK_REQUESTS, LinkRequestLimiter } from '../auth/linkRequestLimiter.ts';
+import { consumeToken, peekToken } from '../auth/tokens.ts';
 import { useRecoveryCode, verifyUserCode } from '../auth/totp.ts';
 import type { Config } from '../config.ts';
 import type { Pool } from '../db.ts';
@@ -403,6 +404,36 @@ export async function identityRoutes(
     return reply.redirect(request.user ? '/account' : '/login', 302);
   });
 
+  // At most 5 emailed links in 20 minutes for each name or email typed (see LinkRequestLimiter).
+  const linkRequests = new LinkRequestLimiter();
+  const tooMany = (request: FastifyRequest, reply: FastifyReply, retryAfterMs: number) => {
+    const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+    return sendHtml(
+      reply,
+      <MessagePage
+        {...common(request)}
+        title="Too many requests"
+        icon="fa-regular fa-hourglass-half"
+      >
+        <p>
+          Too many requests for this name or email. Try again in {minutes}{' '}
+          {minutes === 1 ? 'minute' : 'minutes'}.
+        </p>
+        <p class="mb-0">
+          <a href="/login">Back to log in</a>
+        </p>
+      </MessagePage>,
+      429,
+    );
+  };
+  const newestOnly = (
+    <p>
+      If you asked more than once, use the link in the newest email: the earlier ones no longer
+      work.
+    </p>
+  );
+  const TOO_MANY = `too many requests for this name or email (${LINK_REQUESTS.limit} in ${LINK_REQUESTS.windowMs / 60_000} minutes)`;
+
   // Why a confirmation or password link was not sent, for the log only (the page says the same
   // whatever happened). Never what was typed: people paste passwords into that field.
   function notSent(
@@ -439,6 +470,11 @@ export async function identityRoutes(
         422,
       );
 
+    const allowed = linkRequests.take('confirm', login);
+    if (!allowed.ok) {
+      notSent(request, 'confirmation', null, TOO_MANY);
+      return tooMany(request, reply, allowed.retryAfterMs);
+    }
     const found = login.length <= 256 ? await findByLogin(pool, login.trim()) : null;
     const why = !found
       ? 'no account with that name or email'
@@ -446,9 +482,7 @@ export async function identityRoutes(
         ? 'the account has no email address'
         : found.emailConfirmed
           ? 'the email address is already confirmed'
-          : (await sentRecently(pool, found.id, 'confirm_email'))
-            ? 'one was sent less than 5 minutes ago'
-            : null;
+          : null;
     if (why) {
       notSent(request, 'confirmation', found, why);
     } else if (found?.email) {
@@ -460,9 +494,8 @@ export async function identityRoutes(
     return sendHtml(
       reply,
       <MessagePage {...common(request)} title="Check your email" icon="fa-regular fa-envelope">
-        <p class="mb-0">
-          If that account exists and still needs confirming, we have sent the link again.
-        </p>
+        <p>If that account exists and still needs confirming, we have sent the link again.</p>
+        {newestOnly}
       </MessagePage>,
     );
   });
@@ -482,14 +515,17 @@ export async function identityRoutes(
         422,
       );
 
+    const allowed = linkRequests.take('password', login);
+    if (!allowed.ok) {
+      notSent(request, 'password', null, TOO_MANY);
+      return tooMany(request, reply, allowed.retryAfterMs);
+    }
     const found = login.length <= 256 ? await findByLogin(pool, login.trim()) : null;
     const why = !found
       ? 'no account with that name or email'
       : !found.email
         ? 'the account has no email address'
-        : (await sentRecently(pool, found.id, 'reset_password'))
-          ? 'one was sent less than 5 minutes ago'
-          : null;
+        : null;
     if (why) {
       notSent(request, 'password', found, why);
     } else if (found?.email) {
@@ -507,6 +543,7 @@ export async function identityRoutes(
           If an account with that name or email exists and has an email address, we have sent a link
           to choose a new password. It works for one hour.
         </p>
+        {newestOnly}
         <p class="mb-0">
           <a href="/login">Back to log in</a>
         </p>

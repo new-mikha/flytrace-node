@@ -426,7 +426,7 @@ repository `flytrace-deploy` (an Ansible playbook and the hosting notes). This r
 - Registration rejects a username equal to another user's email (usernames cannot contain `@`, and a new email
   must not equal any username). Emailed links (confirm email, reset password, change email) are one-time tokens
   stored hashed in `user_tokens`; the link only shows a button, the token is spent by the POST.
-- An account gets one password link and one confirmation link in 5 minutes at most (`sentRecently`, from `user_tokens.created_at`), with the usual answer: anybody can ask for these by typing a name, so this is what stops a stranger flooding an inbox.
+- Password and confirmation links: at most 5 in 20 minutes for each name or email typed (owner's choice, 24 Dec 2026; `auth/linkRequestLimiter.ts`, in memory, keyed by a hash of the typed text and not by the account, so a name nobody has gets the same answers), then a 429 page "Too many requests for this name or email. Try again in N minutes." Anybody can ask for these by typing a name, so this is what stops a stranger flooding an inbox (user name and email count apart: 10 at most). Only the newest link works (a new one replaces the older ones), and the pages say so. Each request that sends nothing is an INFO line saying why (user name and masked email when the account is known, never the typed text).
 - `REQUIRE_CONFIRMED_EMAIL` (.env) makes confirmation mandatory for login. SMTP is configured by `SMTP_*` in .env;
   without `SMTP_HOST` emails are written to the server log instead, as WARNs with their links (and one WARN at startup says so). Placeholders live in `.env.example`.
 - Optional two-factor login with an authenticator app (TOTP, `otpauth`) plus single-use recovery codes. The login

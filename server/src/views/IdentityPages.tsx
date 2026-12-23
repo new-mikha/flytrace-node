@@ -314,7 +314,7 @@ export function LinkPage({
           <Alert
             flash={{
               kind: 'danger',
-              text: 'This link is no longer valid. It may have expired or been used already.',
+              text: 'This link is no longer valid. It may have expired or been used already, or a newer email holds a newer link.',
             }}
           />
           <p class="mb-0">
@@ -419,7 +419,7 @@ export function ResetPasswordPage({
           <Alert
             flash={{
               kind: 'danger',
-              text: 'This link is no longer valid. It may have expired or been used already.',
+              text: 'This link is no longer valid. It may have expired or been used already, or a newer email holds a newer link.',
             }}
           />
           <p class="mb-0">
