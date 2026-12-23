@@ -30,6 +30,12 @@ import { formatTimestamp } from './format.ts';
 import { Alert, type Flash } from './forms.tsx';
 import { Layout } from './Layout.tsx';
 
+// A link of ADMIN_LINKS (config.ts): a page outside the app, opened in a new tab.
+export interface AdminLink {
+  label: string;
+  url: string;
+}
+
 interface Common {
   user: CurrentUser;
   path: string;
@@ -253,6 +259,7 @@ export function AdminUsersPage({
   pageNo,
   pageSize,
   sort,
+  links = [],
 }: Common & {
   q: string;
   users: AdminUserRow[];
@@ -260,6 +267,7 @@ export function AdminUsersPage({
   pageNo: number;
   pageSize: number;
   sort: UserSort;
+  links?: AdminLink[];
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
@@ -271,6 +279,15 @@ export function AdminUsersPage({
         <Alert flash={flash} />
         <p class="mb-2">
           <a href="/admin/trackers">Trackers in memory</a>
+          {links.map((l) => (
+            <>
+              {' · '}
+              <a href={l.url} target="_blank" rel="noopener">
+                {l.label}{' '}
+                <i class="fa-solid fa-arrow-up-right-from-square fa-xs" aria-hidden="true"></i>
+              </a>
+            </>
+          ))}
         </p>
         <form method="get" action="/admin" class="ft-search" role="search">
           {!isDefaultSort(sort) && (

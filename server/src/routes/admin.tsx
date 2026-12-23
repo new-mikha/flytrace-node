@@ -44,7 +44,7 @@ import {
 } from '../repo/adminUsers.ts';
 import { trackerRows } from '../repo/adminTrackers.ts';
 import type { Tracking } from '../tracking/tracking.ts';
-import { AdminUsersPage } from '../views/AdminPages.tsx';
+import { type AdminLink, AdminUsersPage } from '../views/AdminPages.tsx';
 import { AdminTrackersPage } from '../views/AdminTrackerPages.tsx';
 import {
   type AdminErrors,
@@ -64,6 +64,7 @@ export async function adminRoutes(
   pool: Pool,
   mail: MailService,
   tracking: Tracking,
+  adminLinks: AdminLink[] = [],
 ): Promise<void> {
   const guard = { preHandler: requireRole('Admins') };
   const common = (request: FastifyRequest) => ({
@@ -112,6 +113,7 @@ export async function adminRoutes(
           pageNo={pageNo}
           pageSize={USERS_PAGE_SIZE}
           sort={sort}
+          links={adminLinks}
         />,
       );
     },

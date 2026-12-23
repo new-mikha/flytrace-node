@@ -136,6 +136,35 @@ const schema = z.object({
     )
     .pipe(z.array(z.email())),
 
+  // Links for the admins, on the users list next to "Trackers in memory", each opening in a new tab:
+  // pages that are not the app's own (e.g. the backups' status, which the hosting serves).
+  // "Label|https://address", several separated by commas. Unset: none.
+  ADMIN_LINKS: z
+    .string()
+    .default('')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => {
+          const bar = l.indexOf('|');
+          if (bar < 0) return { label: '', url: l }; // refused below: the label is missing
+          return { label: l.slice(0, bar).trim(), url: l.slice(bar + 1).trim() };
+        }),
+    )
+    .pipe(
+      z.array(
+        z.object({
+          label: z.string().min(1, 'Label|https://address: the label is missing').max(40),
+          url: z.url({
+            protocol: /^https?$/,
+            error: 'Label|https://address: not an http(s) address',
+          }),
+        }),
+      ),
+    ),
+
   // The map page (Google Maps JavaScript API): a browser key limited to this site's addresses, and the
   // Map ID that the map's advanced markers need. Both are needed in production. Without them the map
   // still works, to try the site: Google's DEMO_MAP_ID is used, and with no key the map is

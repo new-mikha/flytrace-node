@@ -227,7 +227,7 @@ export async function buildApp(
   await accountRoutes(app, pool, config, mail);
   const tracking = new Tracking(pool, app.log, alerts);
   app.decorate('tracking', tracking);
-  await adminRoutes(app, pool, mail, tracking);
+  await adminRoutes(app, pool, mail, tracking, config.ADMIN_LINKS);
   await settingsRoutes(app, pool);
   await themeRoutes(app);
   await groupRoutes(app, pool);
