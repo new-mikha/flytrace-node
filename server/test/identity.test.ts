@@ -20,6 +20,7 @@
 
 // Registration, email confirmation, password reset, account pages and two-factor login, end to end
 // against the dev database (needs `npm run db:setup`). Emails are captured instead of sent.
+import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import * as OTPAuth from 'otpauth';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -108,8 +109,18 @@ let config: Config;
 let app: FastifyInstance;
 let strictApp: FastifyInstance; // confirmation required
 
+// Every log line of the apps, to look for the ones a test expects.
+let logged = '';
+const logStream = new Writable({
+  write(chunk: Buffer, _encoding, done) {
+    logged += chunk.toString();
+    done();
+  },
+});
+const loggedSince = (start: number) => logged.slice(start);
+
 async function build(overrides: Partial<Config>): Promise<FastifyInstance> {
-  return buildApp({ ...config, ...overrides }, createPool(config.DATABASE_URL), mailer);
+  return buildApp({ ...config, ...overrides }, createPool(config.DATABASE_URL), mailer, logStream);
 }
 
 beforeAll(async () => {
@@ -271,7 +282,10 @@ describe('mandatory email confirmation', () => {
     await strictApp.mail.flush();
     const before = sent.length;
 
+    const start = logged.length;
     const again = await b.post('/resend-confirmation', { login: userName('flood') });
+    expect(loggedSince(start)).toContain(`Confirmation link not sent to ${userName('flood')} (`);
+    expect(loggedSince(start)).toContain('one was sent less than 5 minutes ago');
     expect(again.statusCode).toBe(200);
     expect(again.body).toContain('Check your email');
     await strictApp.mail.flush();
@@ -310,7 +324,14 @@ describe('forgot and reset password', () => {
     const before = sent.length;
 
     const first = await b.post('/forgot-password', { login: userName('floodreset') });
+    const start = logged.length;
     const second = await b.post('/forgot-password', { login: userName('floodreset') });
+    expect(loggedSince(start)).toContain(`Password link not sent to ${userName('floodreset')} (`);
+    expect(loggedSince(start)).toContain('one was sent less than 5 minutes ago');
+    const line = loggedSince(start)
+      .split('\n')
+      .find((l) => l.includes('Password link not sent'))!;
+    expect(line).not.toContain(userEmail('floodreset')); // masked
     expect(second.statusCode).toBe(200);
     expect(first.body).toContain('Check your email');
     expect(second.body).toContain('Check your email');
@@ -332,7 +353,12 @@ describe('forgot and reset password', () => {
 
     const b = new Browser(app);
     const asked = await b.post('/forgot-password', { login: userEmail('reset') });
+    const start = logged.length;
     const unknown = await b.post('/forgot-password', { login: 'nobody_' + run });
+    expect(loggedSince(start)).toContain(
+      'Password link not sent: no account with that name or email',
+    );
+    expect(loggedSince(start)).not.toContain('nobody_' + run); // never what was typed
     expect(asked.statusCode).toBe(200);
     expect(unknown.body).toBe(asked.body);
     await app.mail.flush();

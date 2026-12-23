@@ -403,6 +403,29 @@ export async function identityRoutes(
     return reply.redirect(request.user ? '/account' : '/login', 302);
   });
 
+  // Why a confirmation or password link was not sent, for the log only (the page says the same
+  // whatever happened). Never what was typed: people paste passwords into that field.
+  function notSent(
+    request: FastifyRequest,
+    link: 'confirmation' | 'password',
+    found: { id: string; username: string; email: string | null } | null,
+    why: string,
+  ): void {
+    const what = link === 'password' ? 'Password link' : 'Confirmation link';
+    request.log.info(
+      {
+        event: link === 'password' ? 'password.reset_not_sent' : 'email.confirm_not_sent',
+        user: found?.username,
+        userId: found?.id,
+        to: found?.email ? maskEmail(found.email) : undefined,
+        why,
+      },
+      found
+        ? `${what} not sent to ${found.username}${found.email ? ` (${maskEmail(found.email)})` : ''}: ${why}`
+        : `${what} not sent: ${why}`,
+    );
+  }
+
   app.get('/resend-confirmation', async (request, reply) =>
     sendHtml(reply, <ResendConfirmationPage {...common(request)} />),
   );
@@ -417,11 +440,18 @@ export async function identityRoutes(
       );
 
     const found = login.length <= 256 ? await findByLogin(pool, login.trim()) : null;
-    if (
-      found?.email &&
-      !found.emailConfirmed &&
-      !(await sentRecently(pool, found.id, 'confirm_email'))
-    ) {
+    const why = !found
+      ? 'no account with that name or email'
+      : !found.email
+        ? 'the account has no email address'
+        : found.emailConfirmed
+          ? 'the email address is already confirmed'
+          : (await sentRecently(pool, found.id, 'confirm_email'))
+            ? 'one was sent less than 5 minutes ago'
+            : null;
+    if (why) {
+      notSent(request, 'confirmation', found, why);
+    } else if (found?.email) {
       const recipient = { id: found.id, username: found.username, email: found.email };
       mail.queue(() => mail.sendConfirmEmail(recipient));
     }
@@ -453,7 +483,16 @@ export async function identityRoutes(
       );
 
     const found = login.length <= 256 ? await findByLogin(pool, login.trim()) : null;
-    if (found?.email && !(await sentRecently(pool, found.id, 'reset_password'))) {
+    const why = !found
+      ? 'no account with that name or email'
+      : !found.email
+        ? 'the account has no email address'
+        : (await sentRecently(pool, found.id, 'reset_password'))
+          ? 'one was sent less than 5 minutes ago'
+          : null;
+    if (why) {
+      notSent(request, 'password', found, why);
+    } else if (found?.email) {
       const recipient = { id: found.id, username: found.username, email: found.email };
       audit(request, 'password.reset_requested', 'Password reset requested', {
         user: found.username,
