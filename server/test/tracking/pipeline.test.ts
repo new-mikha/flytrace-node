@@ -489,7 +489,7 @@ describe('the log', () => {
 
 describe('the alerts', () => {
   const failure = (
-    kind: 'throttled' | 'timeout' | 'bad-feed-id' | 'no-data' | 'unauthorized',
+    kind: 'throttled' | 'timeout' | 'network' | 'bad-feed-id' | 'no-data' | 'unauthorized',
     status?: number,
   ) =>
     ({
@@ -511,10 +511,28 @@ describe('the alerts', () => {
 
   it('are named by the kind of failure when there is no status', async () => {
     const { poll, pipeline, alerts } = setUp();
-    poll.mockResolvedValueOnce(failure('timeout'));
+    poll.mockResolvedValueOnce(failure('network'));
     pipeline.add([tracker('a')]);
     await pass(2000);
+    expect(alerts.throttle.mock.calls[0]![0]).toBe('poll:inReach:network');
+  });
+
+  it('come for every 20th timeout in a row of a source, and a poll with an answer starts again', async () => {
+    const { poll, pipeline, alerts } = setUp();
+    const keys = Array.from({ length: 45 }, (_, k) => `t${k}`);
+    // 19 timeouts, an answer (a 401: Garmin is there), then 25 timeouts
+    for (let k = 0; k < 19; k++) poll.mockResolvedValueOnce(failure('timeout'));
+    poll.mockResolvedValueOnce(failure('unauthorized', 401));
+    for (let k = 0; k < 25; k++) poll.mockResolvedValueOnce(failure('timeout'));
+    pipeline.add(keys.map(tracker));
+    await pass(2000 * 45);
+
+    expect(poll).toHaveBeenCalledTimes(45);
+    expect(alerts.throttle).toHaveBeenCalledTimes(1);
     expect(alerts.throttle.mock.calls[0]![0]).toBe('poll:inReach:timeout');
+    expect(alerts.throttle.mock.calls[0]![1]).toMatch(
+      /^inReach poll of G:t39 failed: timeout, 1 request\(s\), 0 ms \(20 timeouts in a row of inReach\)/,
+    );
   });
 
   it('leave out a feed that is wrong, empty or private: the service answered', async () => {

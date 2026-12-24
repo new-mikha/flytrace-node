@@ -25,6 +25,9 @@ import { type Alerts, noAlerts } from '../alerts/emailLogger.ts';
 import type { TrackerSource } from './sources/types.ts';
 import type { Tracker } from './tracker.ts';
 
+/** Timeouts of one source in a row that make an alert (then the next 20, and so on). */
+export const TIMEOUTS_TO_ALERT = 20;
+
 export class Pipeline {
   /** Only trackers that are due, so the head is simply the one waiting longest. */
   private readonly queue: Tracker[] = [];
@@ -32,6 +35,9 @@ export class Pipeline {
   private inFlight = 0;
   /** A poll has thrown since the start: ERROR goes to email one day, so only the first is one. */
   private threw = false;
+  // Timeouts of this source in a row: they happen now and then, so only every 20th in a row is an
+  // alert. Any poll that does not time out (a 401 or a 502 too: the service is there) starts it again.
+  private timeoutsInARow = 0;
   private loop: NodeJS.Timeout | undefined;
 
   constructor(
@@ -117,19 +123,25 @@ export class Pipeline {
       const took = `${result.requestCount} request(s), ${Date.now() - startedAt} ms`;
       for (const warning of result.warnings ?? [])
         this.log.warn(`${this.source.name} poll of ${tracker.key}: ${warning}`);
+      this.timeoutsInARow = result.error?.kind === 'timeout' ? this.timeoutsInARow + 1 : 0;
       if (result.error) {
         const { kind, detail, status, headers, retryAfterMs } = result.error;
+        const inARow =
+          kind === 'timeout'
+            ? ` (${this.timeoutsInARow} timeouts in a row of ${this.source.name})`
+            : '';
         this.log.warn(
           { kind, status, headers, retryAfterMs },
-          `${this.source.name} poll of ${tracker.key} failed: ${kind}${detail ? `, ${detail}` : ''}, ${took}`,
+          `${this.source.name} poll of ${tracker.key} failed: ${kind}${detail ? `, ${detail}` : ''}, ${took}${inARow}`,
         );
         // The service answered for these: the feed is wrong, empty or private (a MapShare with a
         // password answers 401, for as long as a map shows it), not the service. A WARN above only.
-        if (kind !== 'bad-feed-id' && kind !== 'no-data' && kind !== 'unauthorized')
+        const answered = kind === 'bad-feed-id' || kind === 'no-data' || kind === 'unauthorized';
+        if (!answered && (kind !== 'timeout' || this.timeoutsInARow % TIMEOUTS_TO_ALERT === 0))
           this.alerts.throttle(
             `poll:${this.source.name}:${status ?? kind}`,
             [
-              `${this.source.name} poll of ${tracker.key} failed: ${kind}${detail ? `, ${detail}` : ''}, ${took}`,
+              `${this.source.name} poll of ${tracker.key} failed: ${kind}${detail ? `, ${detail}` : ''}, ${took}${inARow}`,
               ...(status ? [`HTTP ${status}`] : []),
               ...(retryAfterMs !== undefined ? [`Retry after ${retryAfterMs} ms`] : []),
               ...Object.entries(headers ?? {}).map(([name, value]) => `${name}: ${value}`),
