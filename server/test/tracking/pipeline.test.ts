@@ -488,7 +488,10 @@ describe('the log', () => {
 });
 
 describe('the alerts', () => {
-  const failure = (kind: 'throttled' | 'timeout' | 'bad-feed-id' | 'no-data', status?: number) =>
+  const failure = (
+    kind: 'throttled' | 'timeout' | 'bad-feed-id' | 'no-data' | 'unauthorized',
+    status?: number,
+  ) =>
     ({
       ...DONE,
       error: { kind, userMessage: 'x', status, headers: status ? { server: 'x' } : undefined },
@@ -514,12 +517,14 @@ describe('the alerts', () => {
     expect(alerts.throttle.mock.calls[0]![0]).toBe('poll:inReach:timeout');
   });
 
-  it('leave out a feed that is wrong or empty: the service answered', async () => {
+  it('leave out a feed that is wrong, empty or private: the service answered', async () => {
     const { poll, pipeline, alerts } = setUp();
     poll.mockResolvedValueOnce(failure('bad-feed-id', 200));
     poll.mockResolvedValueOnce(failure('no-data'));
-    pipeline.add([tracker('a'), tracker('b')]);
-    await pass(4000);
+    poll.mockResolvedValueOnce(failure('unauthorized', 401));
+    pipeline.add([tracker('a'), tracker('b'), tracker('c')]);
+    await pass(6000);
+    expect(poll).toHaveBeenCalledTimes(3);
     expect(alerts.throttle).not.toHaveBeenCalled();
   });
 

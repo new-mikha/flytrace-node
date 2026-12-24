@@ -123,8 +123,9 @@ export class Pipeline {
           { kind, status, headers, retryAfterMs },
           `${this.source.name} poll of ${tracker.key} failed: ${kind}${detail ? `, ${detail}` : ''}, ${took}`,
         );
-        // The service answered for these two: the feed is wrong or empty, not the service.
-        if (kind !== 'bad-feed-id' && kind !== 'no-data')
+        // The service answered for these: the feed is wrong, empty or private (a MapShare with a
+        // password answers 401, for as long as a map shows it), not the service. A WARN above only.
+        if (kind !== 'bad-feed-id' && kind !== 'no-data' && kind !== 'unauthorized')
           this.alerts.throttle(
             `poll:${this.source.name}:${status ?? kind}`,
             [
