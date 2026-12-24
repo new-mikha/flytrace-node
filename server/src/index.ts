@@ -21,6 +21,7 @@
 import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createPool } from './db.ts';
+import { appVersion } from './version.ts';
 
 const config = loadConfig();
 // Node reads TZ for local time, so this moves the log times and the times shown on pages
@@ -33,7 +34,9 @@ await app.listen({ port: config.PORT, host });
 // Here and not in `buildApp`, so that tests get an app that never polls the feeds:
 await app.tracking.start();
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-app.log.info(`Started: process id ${process.pid}, ${config.NODE_ENV}, time zone ${timeZone}`);
+app.log.info(
+  `Started: version ${appVersion(config)}, process id ${process.pid}, ${config.NODE_ENV}, time zone ${timeZone}`,
+);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.on(signal, () => {

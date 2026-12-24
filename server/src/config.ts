@@ -89,6 +89,11 @@ const schema = z.object({
     ),
   ),
 
+  // Set by the image build of the deploy workflow, nobody else (see version.ts): its run number and
+  // the short commit. Unset: the version shows as "2.0.dev".
+  APP_BUILD: optional(z.string().regex(/^[0-9]{1,9}$/, 'a build number')),
+  APP_COMMIT: optional(z.string().regex(/^[0-9a-f]{7,40}$/, 'a commit hash')),
+
   // Public address of the site, used for the links in emails (no trailing slash needed).
   PUBLIC_BASE_URL: optional(z.url()),
   // The name of a test site, e.g. UAT: a red ribbon with it in the top-left corner of every page,

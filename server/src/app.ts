@@ -51,12 +51,14 @@ import { settingsRoutes } from './routes/settings.tsx';
 import { themeOf, themeRoutes } from './routes/theme.ts';
 import { Tracking } from './tracking/tracking.ts';
 import { trustedProxyCheck } from './clientAddress.ts';
+import { appVersion } from './version.ts';
 
 /**
  * The footer's links that depend on the settings (`Layout` has no config): "Email us" gets the
  * address of MAIL_CONTACT_ADDRESS, and either goes when its setting is not there.
  */
 const FOOTER_CONTACT = '<a href="mailto:ft-contact">Email us</a>';
+const FOOTER_VERSION = '<span class="ft-version">ft-version</span>';
 const FOOTER_PRIVACY = '<a href="/privacy">Privacy policy</a>';
 
 /**
@@ -154,6 +156,7 @@ export async function buildApp(
   // colours are there from the first paint, and a test site's label (ENVIRONMENT_LABEL). Done here,
   // once, instead of in every page.
   const label = config.ENVIRONMENT_LABEL;
+  const version = `<span class="ft-version">v${appVersion(config)}</span>`;
   app.addHook('onSend', async (request, reply, payload) => {
     if (
       typeof payload === 'string' &&
@@ -168,7 +171,8 @@ export async function buildApp(
             ? FOOTER_CONTACT.replace('ft-contact', config.MAIL_CONTACT_ADDRESS)
             : '',
         )
-        .replace(FOOTER_PRIVACY, config.PRIVACY_PAGE_FILE ? FOOTER_PRIVACY : '');
+        .replace(FOOTER_PRIVACY, config.PRIVACY_PAGE_FILE ? FOOTER_PRIVACY : '')
+        .replace(FOOTER_VERSION, () => version);
 
     return payload;
   });

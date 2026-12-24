@@ -44,6 +44,11 @@ COPY --from=build /app/dist ./dist
 COPY public ./public
 # The AGPL's text goes with every copy of the program, a published image included:
 COPY LICENSE ./
+# The version's build number and commit (server/src/version.ts), given by the deploy workflow; late,
+# so a new one leaves the layers above in the cache.
+ARG APP_BUILD=
+ARG APP_COMMIT=
+ENV APP_BUILD=$APP_BUILD APP_COMMIT=$APP_COMMIT
 # data/ holds the generated session secret, logs/ the log files when LOG_DIR=logs: both are for
 # volumes, and writable by the user the app runs as.
 RUN mkdir data logs && chown node:node data logs

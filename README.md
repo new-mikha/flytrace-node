@@ -162,6 +162,8 @@ The app starts with none of these, so that it is easy to try:
   (one rate limit for all of them, the proxy's address in the log).
 - `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_MAP_ID`: the map works with Google's demo Map ID, watermarked "For development
   purposes only", with a dialog that can be closed.
+- `APP_BUILD`, `APP_COMMIT`: the version shows as `2.0.dev` (in the footer and the startup log). The deploy workflow
+  sets both in the image (its run number and the short commit), which makes it `2.0.<run>+<commit>`; nothing else needs to.
 - `ADMIN_LINKS`: links for the admins to pages outside the app (e.g. a backups status page the hosting serves),
   `Label|https://address`, several separated by commas. They show on `/admin` next to "Trackers in memory", each
   opening in a new tab. Unset: none.

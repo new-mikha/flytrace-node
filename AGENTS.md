@@ -86,8 +86,11 @@ TypeScript (ESM, strict), Fastify 5, plain `pg` SQL (no ORM), vitest, Postgres 1
   Hub (`mikha/flytrace`; the token an Actions secret, owner's choice of 5 Dec 2026 over GitHub's registry), then the deploy: SSH with a
   deploy key whose `authorized_keys` line on the server runs one fixed script (`deploy <tag>`: pull, restart, wait for healthy). The
   server side (an Ansible playbook) and the secrets are in the owner's private repository `flytrace-deploy`, not here. One run at a time; GitHub's own notifications email each
-  result. Versions (`2.0.<patch>.<run>`, the patch counted from deploy tags) are planned, not built: the first deployed version is to be
-  marked `2.0.0.<run>` once everything works. `push-image.sh` stays for a build by hand. The old deployment scripts and systemd unit were
+  result. The version (owner's choice, 24 Dec 2026; `server/src/version.ts`) is `2.0.<run>+<commit>`: the major and minor from `package.json`'s
+  `version` (changed by hand), the workflow's run number and the short commit, which it passes to the image build as `APP_BUILD` and
+  `APP_COMMIT` (build args, then environment; `config.ts` checks them). Semver's `+` for the commit, but a Docker tag cannot hold one, so
+  the image is also tagged `2.0.<run>.<commit>`. Anywhere else (dev, a local image, `push-image.sh`) it is `2.0.dev`. Shown small and grey at
+  the end of the footer (`.ft-version`, put in by the `onSend` hook of `app.ts`, as the contact address) and in the startup log line. `push-image.sh` stays for a build by hand. The old deployment scripts and systemd unit were
   removed (5 Dec 2026): production runs the image (see Deploying).
 
 UI: pages are server-rendered with Preact JSX (`server/src/views/*.tsx`, `preact-render-to-string`; Preact escapes

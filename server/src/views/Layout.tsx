@@ -81,6 +81,8 @@ export function Layout({ title, user, path, card, scripts, children }: LayoutPro
               {/* `app.ts` puts the address in, as it does the theme: */}
               <a href="mailto:ft-contact">Email us</a>
               <a href="https://github.com/new-mikha/flytrace-node">Source</a>
+              {/* and the version: */}
+              <span class="ft-version">ft-version</span>
             </footer>
             <div class="ft-shadow ft-shadow-bottom" aria-hidden="true">
               <div class="ft-shadow-strip"></div>
